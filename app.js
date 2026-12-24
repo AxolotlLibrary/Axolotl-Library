@@ -36,6 +36,22 @@ const K_COMPRAS_MANUALES = "axolotl_v6_compras_manuales";
 const K_BUSQUEDAS = "axolotl_v6_busquedas";
 const K_PRECIOS_CARAMELOS = "axolotl_v6_precios_caramelos";
 
+const REGLAS_MEL = {
+  nombre: "Mel",
+  mascota: "Gatita gris, chiquita, delgada y de ojos color caramelo",
+  tienda: "Axolotl Library",
+  formatos: "PDF",
+  entrega: "Por WhatsApp",
+  moneda: "Pesos argentinos (ARS)",
+  pagos: "Cualquier billetera virtual",
+  reembolsos: "Solo por archivo corrupto o falla comprobable con pruebas. No aplica por tomos faltantes que no figuran en el catálogo.",
+  reposicionPDF: "3 semanas desde la compra para pedir reenvío si se borró; pasado ese plazo se debe volver a abonar.",
+  encargos: "Sí se realizan búsquedas por encargo; ante varios pedidos de un mismo género, autor o temática se pueden armar packs.",
+  tono: "Formal pero con mucho amor, buena onda, paciente y tranquila.",
+  derivacionHumana: "Si el cliente pide hablar con una persona real, empleado o encargado, derivar a WhatsApp.",
+  whatsapp: NUMERO_WHATSAPP
+};
+
 let librosBase = [];
 let combosBase = [];
 let novedades = [];
@@ -1582,6 +1598,22 @@ function renderizarModeracionDev() {
   cola.querySelectorAll("[data-rechazar]").forEach((btn) => on(btn, "click", () => resolver(btn.dataset.rechazar, false)));
 }
 
+function pidePersonaHumana(texto = "") {
+  return /(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(texto);
+}
+
+function construirContextoCatalogoParaMel(consulta = "") {
+  const q = consulta.toLowerCase();
+  const coincidencias = librosBase
+    .filter((l) => `${l.serial || ""} ${l.titulo || ""} ${l.autor || ""} ${l.categoria || ""}`.toLowerCase().includes(q))
+    .slice(0, 12);
+  const baseLibros = (coincidencias.length ? coincidencias : librosBase.slice(0, 20))
+    .map((l) => `[${l.serial || "S/N"}] ${l.titulo || "Sin título"} - ${l.autor || "Autor"} (${formatearPrecio(l.precio)} | ${obtenerPrecioCaramelos(l, "libro")} car.)`);
+  const baseCombos = combosBase.slice(0, 10)
+    .map((c) => `PACK [${c.serial || "PACK"}] ${c.titulo || "Pack"} (${formatearPrecio(c.precio)})`);
+  return [...baseLibros, ...baseCombos].join(" | ");
+}
+
 on("btnAbrirIA", "click", () => setOculto("panelIA", !$("panelIA").hidden));
 on("btnCerrarIA", "click", () => setOculto("panelIA", true));
 on("formIA", "submit", async (e) => {
@@ -1592,27 +1624,36 @@ on("formIA", "submit", async (e) => {
   lista.innerHTML += `<div style="text-align:right"><strong>Vos:</strong> ${esc(q)}</div>`;
   if ($("inputIA")) $("inputIA").value = "";
 
+  if (pidePersonaHumana(q)) {
+    const urlWa = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(`Hola! Vengo de Axolotl Library y me gustaría hablar con una persona encargada. Consulta: ${q}`)}`;
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Con todo gusto, te comunico con una persona de nuestro equipo por WhatsApp para que te atienda personalmente: <a href="${urlWa}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>.</div>`;
+    lista.scrollTop = lista.scrollHeight;
+    return;
+  }
+
   const cargando = document.createElement("div");
   cargando.className = "texto-gris";
-  cargando.textContent = "Pensando...";
+  cargando.textContent = "Mel está pensando...";
   lista.appendChild(cargando);
   lista.scrollTop = lista.scrollHeight;
 
-  const muestraLibros = librosBase
-    .slice(0, 25)
-    .map((l) => `${l.serial || ""}: ${l.titulo || ""} (${l.autor || ""})`)
-    .join(" | ");
+  const contextoCatalogo = construirContextoCatalogoParaMel(q);
 
   try {
-    const { data, error } = await supabase.functions.invoke("asistente-ia", {
-      body: { prompt: q, contextoCatalogo: muestraLibros }
+    const clienteSupabase = window.supabaseClient || supabase;
+    const { data, error } = await clienteSupabase.functions.invoke("asistente-ia", {
+      body: {
+        prompt: q,
+        contextoCatalogo,
+        reglasMel: REGLAS_MEL
+      }
     });
     cargando.remove();
-    const resp = error ? "No se pudo conectar con la IA." : (data?.respuesta || "Sin respuesta.");
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> ${esc(resp)}</div>`;
+    const resp = error ? "Ay, no pude conectarme en este momento. Si querés, podés escribirnos por WhatsApp." : (data?.respuesta || "Sin respuesta.");
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> ${esc(resp)}</div>`;
   } catch {
     cargando.remove();
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> Error de conexión.</div>`;
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Hubo un inconveniente de conexión, por favor intentá de nuevo en un ratito.</div>`;
   }
   lista.scrollTop = lista.scrollHeight;
 });
