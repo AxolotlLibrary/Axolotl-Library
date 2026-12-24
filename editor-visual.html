@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor Visual y Carga de Libros — Axolotl Library</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    .editor-layout {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+    }
+    @media (max-width: 820px) {
+      .editor-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .campo label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .campo input,
+    .campo textarea,
+    .campo select {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    .fila-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .preview-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+    }
+    .btn-guardar {
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .topbar-editor {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 18px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .topbar-editor a {
+      color: var(--text-main);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar-editor">
+    <strong>AXOLOTL LIBRARY · Editor Visual &amp; Supabase</strong>
+    <div style="display:flex;gap:10px">
+      <a href="login-zoom.html">Login estilo Zoom</a>
+      <a href="index.html">Ver catálogo</a>
+    </div>
+  </header>
+
+  <main class="editor-layout">
+    <form id="formLibroSupabase" class="panel-box">
+      <h2 style="margin:0;font-size:20px">Cargar o actualizar libro en Supabase</h2>
+
+      <div class="fila-2">
+        <div class="campo">
+          <label for="serial">Serial único</label>
+          <input id="serial" type="text" placeholder="Ej: AX-0010" required />
+        </div>
+        <div class="campo">
+          <label for="precio">Precio (ARS)</label>
+          <input id="precio" type="number" min="0" step="1" placeholder="2500" required />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="titulo">Título</label>
+        <input id="titulo" type="text" placeholder="Nombre del libro" required />
+      </div>
+
+      <div class="fila-2">
+        <div class="campo">
+          <label for="autor">Autor</label>
+          <input id="autor" type="text" placeholder="Autor" />
+        </div>
+        <div class="campo">
+          <label for="formato">Formato</label>
+          <select id="formato">
+            <option value="PDF">PDF</option>
+            <option value="EPUB">EPUB</option>
+            <option value="PDF + EPUB">PDF + EPUB</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fila-2">
+        <div class="campo">
+          <label for="categoria">Categoría</label>
+          <input id="categoria" type="text" placeholder="Psicología, Fantasía..." />
+        </div>
+        <div class="campo">
+          <label for="portada">Ruta o URL de portada</label>
+          <input id="portada" type="text" value="portadas/sin-portada.webp" />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="sinopsis">Sinopsis</label>
+        <textarea id="sinopsis" rows="3" placeholder="Descripción breve..."></textarea>
+      </div>
+
+      <button class="btn-guardar" type="submit">Guardar en tabla libros</button>
+      <div id="estadoEditor" style="font-size:13px;color:var(--text-muted)"></div>
+    </form>
+
+    <aside class="panel-box">
+      <h3 style="margin:0;font-size:16px">Vista previa en vivo</h3>
+      <article class="preview-card">
+        <img
+          id="prevPortada"
+          src="portadas/sin-portada.webp"
+          alt="Vista previa"
+          onerror="this.onerror=null;this.src='portadas/sin-portada.webp';"
+        />
+        <small id="prevSerial" style="color:var(--text-muted)">SERIAL: —</small>
+        <strong id="prevTitulo">Título del libro</strong>
+        <span id="prevAutor" style="font-size:13px;color:var(--text-muted)">Autor</span>
+        <strong id="prevPrecio">$0</strong>
+      </article>
+    </aside>
+  </main>
+
+  <script type="module" src="editor-visual.js"></script>
+</body>
+</html>

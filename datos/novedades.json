@@ -1,0 +1,12 @@
+[
+  {
+    "titulo": "Nuevo ingreso: Tipos psicológicos",
+    "imagen": "novedades/novedad-01.webp",
+    "urlDestino": "#libro:AX-0001"
+  },
+  {
+    "titulo": "Promo Pack Psicología y Símbolos",
+    "imagen": "novedades/novedad-02.webp",
+    "urlDestino": "#pack:PACK-01"
+  }
+]

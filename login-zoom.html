@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar sesión — Axolotl Library</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    .zoom-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .zoom-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .zoom-title {
+      margin: 0;
+      text-align: center;
+      font-size: 26px;
+      color: var(--text-main);
+    }
+    .zoom-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    .zoom-btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .zoom-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .zoom-divider::before,
+    .zoom-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .zoom-providers {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .zoom-provider-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .zoom-estado {
+      min-height: 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="zoom-wrap">
+    <section class="zoom-card">
+      <h1 class="zoom-title">Iniciar sesión</h1>
+
+      <form id="formZoomLogin" style="display:flex;flex-direction:column;gap:12px">
+        <input
+          id="inputIdentificador"
+          class="zoom-input"
+          type="text"
+          placeholder="Introduzca correo electrónico o número de teléfono"
+          autocomplete="username tel"
+          required
+        />
+
+        <div id="bloquePassword" hidden>
+          <input
+            id="inputPassword"
+            class="zoom-input"
+            type="password"
+            placeholder="Contraseña (opcional si usás enlace/código)"
+          />
+        </div>
+
+        <button class="zoom-btn-primary" type="submit">Siguiente</button>
+      </form>
+
+      <div class="zoom-divider">O inicie sesión con</div>
+
+      <div class="zoom-providers">
+        <button id="btnGoogle" class="zoom-provider-btn" type="button">
+          <strong>G</strong>
+          <span>Google</span>
+        </button>
+        <button id="btnFacebook" class="zoom-provider-btn" type="button">
+          <strong>f</strong>
+          <span>Facebook</span>
+        </button>
+      </div>
+
+      <div id="bloqueVincular" hidden style="display:flex;flex-direction:column;gap:8px">
+        <div class="zoom-divider">Vincular a tu cuenta actual</div>
+        <div class="zoom-providers">
+          <button id="btnVincularGoogle" class="zoom-provider-btn" type="button">
+            <span>+ Vincular Google</span>
+          </button>
+          <button id="btnVincularFacebook" class="zoom-provider-btn" type="button">
+            <span>+ Vincular Facebook</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="estadoZoom" class="zoom-estado"></div>
+      <a href="index.html" style="text-align:center;color:var(--text-muted);font-size:13px">← Volver al catálogo</a>
+    </section>
+  </main>
+
+  <script type="module" src="login-zoom.js"></script>
+</body>
+</html>

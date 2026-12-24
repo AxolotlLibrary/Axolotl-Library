@@ -1,0 +1,22 @@
+[
+  {
+    "serial": "AX-0001",
+    "titulo": "Tipos psicológicos",
+    "autor": "Carl Gustav Jung",
+    "categoria": "Psicología",
+    "formato": "PDF + EPUB",
+    "precio": 8500,
+    "portada": "portadas/ax-0001.webp",
+    "sinopsis": "Obra fundamental de Carl Gustav Jung donde desarrolla la teoría de la introversión, la extraversión y las cuatro funciones psicológicas."
+  },
+  {
+    "serial": "AX-0002",
+    "titulo": "Historias inconscientes",
+    "autor": "Gabriel Rolón",
+    "categoria": "Psicoanálisis",
+    "formato": "PDF",
+    "precio": 7200,
+    "portada": "portadas/ax-0002.webp",
+    "sinopsis": "Relatos clínicos que exploran los vínculos, los duelos y las marcas de la historia personal en el diván."
+  }
+]

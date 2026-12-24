@@ -1,0 +1,20 @@
+[
+  {
+    "serial": "PACK-01",
+    "titulo": "Pack Psicología y Símbolos",
+    "descripcion": "Incluye los libros AX-0001 y AX-0002.",
+    "formato": "PDF + EPUB",
+    "precio": 13000,
+    "portada": "portadas/sin-portada.webp",
+    "serialesLibros": ["AX-0001", "AX-0002"]
+  },
+  {
+    "serial": "PACK-02",
+    "titulo": "Pack Lecturas Destacadas",
+    "descripcion": "También incluye AX-0001 junto con otras obras.",
+    "formato": "PDF",
+    "precio": 15000,
+    "portada": "portadas/sin-portada.webp",
+    "serialesLibros": ["AX-0001"]
+  }
+]
