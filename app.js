@@ -1592,22 +1592,8 @@ on("formIA", "submit", async (e) => {
   const prompt = input?.value.trim();
   if (!prompt || !lista) return;
 
-  lista.innerHTML += `<div><strong>Vos:</strong> ${prompt}</div>`;
+  lista.innerHTML += `<div><strong>Vos:</strong> ${esc(prompt)}</div>`;
   input.value = "";
-
-  const clienteSupabase = window.supabaseClient || supabase;
-  const { data, error } = await clienteSupabase.functions.invoke("asistente-ia", {
-    body: { prompt },
-  });
-
-  if (error || !data?.respuesta) {
-    lista.innerHTML += `<div class="texto-gris">No pude conectar con la IA ahora.</div>`;
-    return;
-  }
-
-  lista.innerHTML += `<div><strong>Axolotl:</strong> ${data.respuesta}</div>`;
-  lista.scrollTop = lista.scrollHeight;
-});
 
   const cargando = document.createElement("div");
   cargando.className = "texto-gris";
@@ -1616,17 +1602,24 @@ on("formIA", "submit", async (e) => {
   lista.scrollTop = lista.scrollHeight;
 
   try {
-    const { data, error } = await supabase.functions.invoke("asistente-ia", {
-      body: { mensaje: q }
+    const clienteSupabase = window.supabaseClient || supabase;
+    const { data, error } = await clienteSupabase.functions.invoke("asistente-ia", {
+      body: { prompt },
     });
     cargando.remove();
-    const resp = error ? "No se pudo conectar con la IA." : (data?.respuesta || "Sin respuesta.");
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> ${esc(resp)}</div>`;
+
+    if (error || !data?.respuesta) {
+      lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> No pude conectar con la IA ahora.</div>`;
+      return;
+    }
+
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> ${esc(data.respuesta)}</div>`;
   } catch {
     cargando.remove();
     lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> Error de conexión.</div>`;
   }
   lista.scrollTop = lista.scrollHeight;
+});
 });
 
 const { data } = await supabase.auth.getSession();
