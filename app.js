@@ -1584,13 +1584,30 @@ function renderizarModeracionDev() {
 
 on("btnAbrirIA", "click", () => setOculto("panelIA", !$("panelIA").hidden));
 on("btnCerrarIA", "click", () => setOculto("panelIA", true));
+
 on("formIA", "submit", async (e) => {
   e.preventDefault();
-  const q = ($("inputIA")?.value || "").trim();
+  const input = $("inputIA");
   const lista = $("chatIALista");
-  if (!q || !lista) return;
-  lista.innerHTML += `<div style="text-align:right"><strong>Vos:</strong> ${esc(q)}</div>`;
-  $("inputIA").value = "";
+  const prompt = input?.value.trim();
+  if (!prompt || !lista) return;
+
+  lista.innerHTML += `<div><strong>Vos:</strong> ${prompt}</div>`;
+  input.value = "";
+
+  const clienteSupabase = window.supabaseClient || supabase;
+  const { data, error } = await clienteSupabase.functions.invoke("asistente-ia", {
+    body: { prompt },
+  });
+
+  if (error || !data?.respuesta) {
+    lista.innerHTML += `<div class="texto-gris">No pude conectar con la IA ahora.</div>`;
+    return;
+  }
+
+  lista.innerHTML += `<div><strong>Axolotl:</strong> ${data.respuesta}</div>`;
+  lista.scrollTop = lista.scrollHeight;
+});
 
   const cargando = document.createElement("div");
   cargando.className = "texto-gris";
