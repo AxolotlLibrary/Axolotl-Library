@@ -1584,16 +1584,13 @@ function renderizarModeracionDev() {
 
 on("btnAbrirIA", "click", () => setOculto("panelIA", !$("panelIA").hidden));
 on("btnCerrarIA", "click", () => setOculto("panelIA", true));
-
 on("formIA", "submit", async (e) => {
   e.preventDefault();
-  const input = $("inputIA");
+  const q = ($("inputIA")?.value || "").trim();
   const lista = $("chatIALista");
-  const prompt = input?.value.trim();
-  if (!prompt || !lista) return;
-
-  lista.innerHTML += `<div><strong>Vos:</strong> ${esc(prompt)}</div>`;
-  input.value = "";
+  if (!q || !lista) return;
+  lista.innerHTML += `<div style="text-align:right"><strong>Vos:</strong> ${esc(q)}</div>`;
+  if ($("inputIA")) $("inputIA").value = "";
 
   const cargando = document.createElement("div");
   cargando.className = "texto-gris";
@@ -1601,25 +1598,23 @@ on("formIA", "submit", async (e) => {
   lista.appendChild(cargando);
   lista.scrollTop = lista.scrollHeight;
 
+  const muestraLibros = librosBase
+    .slice(0, 25)
+    .map((l) => `${l.serial || ""}: ${l.titulo || ""} (${l.autor || ""})`)
+    .join(" | ");
+
   try {
-    const clienteSupabase = window.supabaseClient || supabase;
-    const { data, error } = await clienteSupabase.functions.invoke("asistente-ia", {
-      body: { prompt },
+    const { data, error } = await supabase.functions.invoke("asistente-ia", {
+      body: { prompt: q, contextoCatalogo: muestraLibros }
     });
     cargando.remove();
-
-    if (error || !data?.respuesta) {
-      lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> No pude conectar con la IA ahora.</div>`;
-      return;
-    }
-
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> ${esc(data.respuesta)}</div>`;
+    const resp = error ? "No se pudo conectar con la IA." : (data?.respuesta || "Sin respuesta.");
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> ${esc(resp)}</div>`;
   } catch {
     cargando.remove();
     lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>IA:</strong> Error de conexión.</div>`;
   }
   lista.scrollTop = lista.scrollHeight;
-});
 });
 
 const { data } = await supabase.auth.getSession();
