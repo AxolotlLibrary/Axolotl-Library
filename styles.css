@@ -544,6 +544,23 @@ body.carrito-abierto .ia-panel {
   font-size: 13px;
 }
 
+.ia-msg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+
+.ia-msg-user {
+  background: #232323;
+  align-self: flex-end;
+}
+
+.ia-msg-mel {
+  background: #181818;
+  border: 1px solid var(--borde);
+  align-self: flex-start;
+}
+
 @media (max-width: 600px) {
   .panel-carrito {
     width: 100vw;

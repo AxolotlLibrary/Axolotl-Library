@@ -30,28 +30,28 @@
       </div>
 
       <div class="controles">
-        <button id="btnCaramelos" type="button" class="btn-gris btn-caramelos" title="Caramelos y beneficios">
-          <span>Caramelos: <strong id="contadorCaramelos">0</strong></span>
-          <span class="badge-ayuda">?</span>
+        <button id="bloqueCaramelos" type="button" class="btn-gris btn-caramelos" hidden>
+          <span>Caramelos: <strong id="saldoCaramelos">0</strong></span>
+          <span id="btnInfoCaramelos" class="badge-ayuda">?</span>
         </button>
 
-        <div class="menu-notif-wrap">
-          <button id="btnNotificaciones" type="button" class="btn-gris btn-icono" aria-label="Notificaciones">
+        <div id="menuNotifWrap" class="menu-notif-wrap">
+          <button id="btnToggleNotif" type="button" class="btn-gris btn-icono" aria-label="Notificaciones">
             <span>🔔</span>
             <span id="dotNotif" class="notif-dot" hidden></span>
           </button>
           <div id="dropdownNotif" class="dropdown-notif" hidden>
             <div class="dropdown-header">
               <strong>Notificaciones</strong>
-              <button id="btnMarcarLeidas" type="button" class="btn-mini">Marcar leídas</button>
+              <button id="btnLimpiarNotif" type="button" class="btn-mini">Limpiar</button>
             </div>
-            <div id="listaNotif" class="dropdown-lista"></div>
+            <div id="listaNotifDropdown" class="dropdown-lista"></div>
           </div>
         </div>
 
-        <button id="btnUsuario" type="button" class="btn-gris btn-usuario">
-          <img id="avatarUsuario" class="avatar-mini" src="assets/avatar-default.png" alt="" hidden />
-          <span id="textoUsuario">Ingresar</span>
+        <button id="btnAbrirLogin" type="button" class="btn-gris btn-usuario">
+          <img id="avatarHeader" class="avatar-mini" src="assets/avatar-default.png" alt="" hidden />
+          <span id="textoBtnUsuario">Invitado · Iniciar sesión</span>
         </button>
 
         <button id="btnAbrirCarrito" type="button" class="btn-blanco btn-icono" aria-label="Abrir carrito">
@@ -62,81 +62,90 @@
     </div>
   </header>
 
-  <nav class="barra-cortina" aria-label="Secciones del catálogo">
+  <nav id="barraCortinaSecciones" class="barra-cortina" aria-label="Secciones del catálogo">
     <div class="barra-cortina-inner">
-      <button id="tabCatalogo" type="button" class="cortina-tab activa">Catálogo</button>
-      <button id="tabCombos" type="button" class="cortina-tab">Packs y Combos</button>
+      <button id="btnPestanaCatalogo" type="button" class="cortina-tab activa">Catálogo</button>
+      <button id="btnPestanaCombos" type="button" class="cortina-tab">Packs y Combos</button>
     </div>
   </nav>
 
   <main class="contenedor">
-    <section id="seccionCatalogo" class="bloque">
-      <div class="cabecera-catalogo">
+    <section id="vista-catalogo" class="vista bloque">
+      <div id="seccionNovedades" class="bloque" hidden>
+        <div id="carruselTrack" class="grilla"></div>
+      </div>
+
+      <div id="filtrosCatalogo" class="cabecera-catalogo">
         <div>
-          <h2 class="subtitulo">Catálogo</h2>
-          <p id="resumenCatalogo" class="texto-gris">Cargando libros...</p>
+          <h2 id="tituloSeccionCatalogo" class="subtitulo">Catálogo</h2>
+          <p id="contadorResultados" class="texto-gris">Cargando libros...</p>
         </div>
-        <select id="selectCategoria" class="select-categoria-catalogo" aria-label="Filtrar por categoría">
+        <select id="filtroCategoria" class="select-categoria-catalogo" aria-label="Filtrar por categoría">
           <option value="">Todas las categorías</option>
         </select>
       </div>
 
-      <div id="grillaCatalogo" class="grilla"></div>
-      <div id="paginacionCatalogo" class="paginacion"></div>
+      <div id="grillaLibros" class="grilla"></div>
+      <div id="paginacion" class="paginacion"></div>
     </section>
 
-    <section id="seccionCombos" class="bloque" hidden>
-      <div class="cabecera-catalogo">
-        <div>
-          <h2 class="subtitulo">Packs y Combos</h2>
-          <p class="texto-gris">Colecciones curadas con descuento especial.</p>
-        </div>
-      </div>
+    <section id="vista-comunidad" class="vista bloque" hidden>
+      <button id="btnVolverCatalogo" type="button" class="btn-mini">Volver</button>
+      <div id="listaRanking" class="lista-tarjetas" style="margin-top:12px"></div>
+      <div id="contenedorEncuestas" class="lista-tarjetas" style="margin-top:12px"></div>
+    </section>
 
-      <div id="grillaCombos" class="grilla"></div>
+    <section id="vista-dev" class="vista bloque" hidden>
+      <button id="btnVolverCatalogoAdmin" type="button" class="btn-mini">Volver</button>
     </section>
   </main>
 
-  <div id="backdrop" class="backdrop" hidden></div>
+  <div id="backdropGeneral" class="backdrop" hidden></div>
+  <div id="modalDetalle" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><div id="contenidoDetalle"></div></div>
+  <div id="modalCombo" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><div id="contenidoCombo"></div></div>
+  <div id="modalLogin" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><div id="contenidoAuth"></div></div>
+  <div id="modalPerfil" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><h2 id="tituloModalPerfil" class="subtitulo">Mi perfil</h2><p id="subtituloOnboardingPerfil" class="texto-gris" hidden></p><form id="formPerfil" class="form-panel"><input id="perfilNombreInput" type="text" /><textarea id="perfilBio"></textarea><div id="grillaGenerosPerfil" class="grilla-generos-4x3"></div><button id="btnGuardarPerfil" class="btn-blanco" type="submit">Guardar perfil</button></form></div>
+  <div id="modalRecuperarCuenta" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><form id="formRecuperarCuenta" class="form-panel"><input id="recuperarEmail" type="email" /><button type="submit" class="btn-blanco">Enviar</button></form><p id="estadoRecuperar" class="texto-gris"></p></div>
+  <div id="modalNuevaPassword" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><form id="formNuevaPassword" class="form-panel"><input id="nuevaPasswordInput" type="password" /><button type="submit" class="btn-blanco">Actualizar</button></form><p id="estadoNuevaPassword" class="texto-gris"></p></div>
+  <div id="modalReporteProblema" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><form id="formReporteProblema" class="form-panel"><input id="reporteAsunto" type="text" required /><textarea id="reporteDetalle" required></textarea><button type="submit" class="btn-blanco">Enviar</button></form><p id="estadoReporte" class="texto-gris"></p></div>
+  <div id="modalInspeccionPerfil" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><div id="contenidoInspeccionPerfil"></div></div>
+  <div id="modalCaramelos" class="modal" hidden><button type="button" class="btn-mini modal-cerrar btn-cerrar">✕</button><p class="texto-gris">Ganás caramelos participando y canjeás en el carrito.</p></div>
 
-  <div id="modalDetalle" class="modal" role="dialog" aria-modal="true" hidden>
-    <button id="cerrarDetalle" type="button" class="btn-mini modal-cerrar" aria-label="Cerrar">✕</button>
-    <div id="contenidoDetalle"></div>
-  </div>
-
-  <div id="modalAuth" class="modal" role="dialog" aria-modal="true" hidden>
-    <button id="cerrarAuth" type="button" class="btn-mini modal-cerrar" aria-label="Cerrar">✕</button>
-    <div id="contenidoAuth"></div>
-  </div>
-
-  <aside id="panelCarrito" class="panel-carrito" aria-label="Carrito de compras" hidden>
+  <aside id="panelCarrito" class="panel-carrito" hidden>
     <div class="fila-titulo">
       <h2 class="subtitulo">Tu carrito</h2>
-      <button id="cerrarCarrito" type="button" class="btn-mini" aria-label="Cerrar carrito">✕</button>
+      <button type="button" class="btn-mini btn-cerrar">✕</button>
     </div>
     <div id="listaCarrito" class="lista-carrito"></div>
+    <p id="estadoSaldoCarrito" class="texto-gris"></p>
     <div class="carrito-footer">
-      <div class="fila-total">
-        <span>Total</span>
-        <strong id="totalCarrito">$ 0</strong>
-      </div>
-      <button id="btnCheckoutWhatsApp" type="button" class="btn-blanco">Continuar por WhatsApp</button>
+      <div class="fila-total"><span>Total</span><strong id="totalCarrito">$ 0</strong></div>
+      <div class="fila-total"><span>En caramelos</span><strong id="totalCarritoCaramelos">0 caramelos</strong></div>
+      <button id="btnEnviarWhatsapp" type="button" class="btn-blanco">Pedir por WhatsApp</button>
+      <button id="btnComprarCaramelos" type="button" class="btn-gris">Canjear con caramelos</button>
+      <button id="btnVaciarCarrito" type="button" class="btn-mini">Vaciar carrito</button>
     </div>
   </aside>
 
-  <button id="btnMelFab" type="button" class="ia-fab" aria-label="Abrir asistente Mel">
+  <button id="btnAbrirIA" type="button" class="ia-fab" aria-label="Abrir asistente Mel">
     <img class="avatar-mel" src="assets/mel-avatar.png" alt="Mel" />
     <span>Mel</span>
   </button>
 
-  <section id="panelMel" class="ia-panel" aria-label="Chat con Mel" hidden>
+  <section id="panelIA" class="ia-panel" aria-label="Chat con Mel" hidden>
     <div class="fila-titulo">
-      <strong>Mel · Asistente</strong>
-      <button id="cerrarMel" type="button" class="btn-mini" aria-label="Cerrar chat">✕</button>
+      <div class="marca">
+        <img class="avatar-mel" src="assets/mel-avatar.png" alt="Mel" />
+        <div>
+          <strong>Mel</strong>
+          <p class="eslogan">Asistente · Axolotl Library</p>
+        </div>
+      </div>
+      <button id="btnCerrarIA" type="button" class="btn-mini" aria-label="Cerrar chat">✕</button>
     </div>
-    <div id="mensajesMel" class="ia-mensajes"></div>
-    <form id="formMel" class="fila-botones">
-      <input id="inputMel" type="text" placeholder="Preguntale a Mel..." autocomplete="off" style="flex: 1;" />
+    <div id="chatIALista" class="ia-mensajes"></div>
+    <form id="formIA" class="fila-botones">
+      <input id="inputIA" type="text" placeholder="Ej: libros de psicología..." autocomplete="off" style="flex: 1;" />
       <button type="submit" class="btn-blanco">Enviar</button>
     </form>
   </section>
@@ -145,13 +154,12 @@
     <div class="pie-inner">
       <p class="texto-gris">Axolotl Library · Catálogo digital independiente</p>
       <div class="fila-botones">
-        <a class="btn-mini" href="https://wa.me/c/5492214760778" target="_blank" rel="noopener noreferrer">
-          Catálogo WhatsApp
-        </a>
+        <button id="btnReportarProblema" type="button" class="btn-mini">Reportar problema</button>
+        <a class="btn-mini" href="https://wa.me/c/5492214760778" target="_blank" rel="noopener noreferrer">Catálogo WhatsApp</a>
       </div>
     </div>
   </footer>
 
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

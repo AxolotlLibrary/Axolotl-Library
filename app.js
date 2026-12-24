@@ -39,7 +39,7 @@ const K_PRECIOS_CARAMELOS = "axolotl_v6_precios_caramelos";
 const REGLAS_MEL = {
   nombre: "Mel",
   canal: "Solo en la página web (sin respuestas automáticas en WhatsApp)",
-  mascota: "Gatita gris, pequeña, delgada y de ojos color caramelo",
+  mascota: "No mencionar ni describir",
   tienda: "Axolotl Library",
   formatos: "PDF",
   moneda: "Pesos argentinos (ARS)",
@@ -49,8 +49,12 @@ const REGLAS_MEL = {
   reembolsos: "Sin reembolsos automáticos sin revisión ni pruebas; se tramitan con el encargado",
   comercial: "No puede crear combos, fijar precios ni ofrecer descuentos",
   garantiaReenvio: "Garantía de reenvío gratuito antes de las 3 semanas; después de las 3 semanas no hay garantía",
-  tono: "Español neutral, formal pero con mucho afecto, calidez, paciencia y serenidad"
+  tono: "Breve, directo y solo lo necesario",
+  instruccionEstricta:
+    "No te presentes, no describas quién sos ni menciones que sos una gatita o mascota. Si te saludan, respondé solo que estás ahí para ayudar. Máximo 1 o 2 oraciones cortas."
 };
+
+const SALUDO_MEL = "Estoy acá para ayudarte.";
 
 let librosBase = [];
 let combosBase = [];
@@ -1619,29 +1623,57 @@ function construirContextoCatalogoParaMel(consulta = "") {
   return [...baseLibros, ...baseCombos].join(" | ");
 }
 
-on("btnAbrirIA", "click", () => setOculto("panelIA", !$("panelIA").hidden));
+function esSaludoSimpleMel(texto = "") {
+  return /^(hola|buenas|hey|qu[eé] tal|hola mel|buen d[ií]a|buenas tardes|buenas noches)[!.?]*$/i.test(texto.trim());
+}
+
+function resumirRespuestaMel(texto = "") {
+  const limpio = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!limpio) return SALUDO_MEL;
+  const oraciones = limpio.match(/[^.!?]+[.!?]?/g) || [limpio];
+  return oraciones.slice(0, 2).join(" ").trim();
+}
+
+function agregarMensajeMel(lista, autor, contenidoHtml) {
+  const div = document.createElement("div");
+  div.className = autor === "user" ? "ia-msg ia-msg-user" : "ia-msg ia-msg-mel";
+  div.innerHTML = contenidoHtml;
+  lista.appendChild(div);
+  lista.scrollTop = lista.scrollHeight;
+  return div;
+}
+
+on("btnAbrirIA", "click", () => {
+  const panel = $("panelIA");
+  if (!panel) return;
+  const abrir = panel.hidden;
+  panel.hidden = !abrir;
+  const lista = $("chatIALista");
+  if (abrir && lista && !lista.children.length) {
+    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> ${esc(SALUDO_MEL)}`);
+  }
+});
 on("btnCerrarIA", "click", () => setOculto("panelIA", true));
 on("formIA", "submit", async (e) => {
   e.preventDefault();
   const q = ($("inputIA")?.value || "").trim();
   const lista = $("chatIALista");
   if (!q || !lista) return;
-  lista.innerHTML += `<div style="text-align:right"><strong>Usted:</strong> ${esc(q)}</div>`;
+  agregarMensajeMel(lista, "user", `<strong>Usted:</strong> ${esc(q)}`);
   if ($("inputIA")) $("inputIA").value = "";
 
-  if (/(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(q)) {
-    const urlWa = construirUrlWhatsappEncargado(q);
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Con mucho gusto, le dejo el botón para escribirle al encargado por WhatsApp: <a class="btn-mini" href="${urlWa}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
-    lista.scrollTop = lista.scrollHeight;
+  if (esSaludoSimpleMel(q)) {
+    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> ${esc(SALUDO_MEL)}`);
     return;
   }
 
-  const cargando = document.createElement("div");
-  cargando.className = "texto-gris";
-  cargando.textContent = "Mel está pensando...";
-  lista.appendChild(cargando);
-  lista.scrollTop = lista.scrollHeight;
+  if (/(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(q)) {
+    const urlWa = construirUrlWhatsappEncargado(q);
+    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> Consultá por WhatsApp: <a class="btn-mini" href="${urlWa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`);
+    return;
+  }
 
+  const cargando = agregarMensajeMel(lista, "mel", "...");
   const contextoCatalogo = construirContextoCatalogoParaMel(q);
 
   try {
@@ -1650,22 +1682,20 @@ on("formIA", "submit", async (e) => {
       body: {
         prompt: q,
         contextoCatalogo,
-        reglasMel: REGLAS_MEL
+        reglasMel: REGLAS_MEL,
+        max_tokens: 120
       }
     });
-    cargando.remove();
     const resp = error
-      ? "Disculpe, no pude conectarme en este momento."
-      : (data?.respuesta || "Sin respuesta.");
+      ? SALUDO_MEL
+      : resumirRespuestaMel(data?.respuesta || SALUDO_MEL);
     const botonExtra = requiereBotonWhatsappEncargado(q)
       ? ` <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
       : "";
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> ${esc(resp)}${botonExtra}</div>`;
+    cargando.innerHTML = `<strong>Mel:</strong> ${esc(resp)}${botonExtra}`;
   } catch {
-    cargando.remove();
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Hubo un inconveniente de conexión; por favor, intente de nuevo en unos momentos. <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+    cargando.innerHTML = `<strong>Mel:</strong> ${esc(SALUDO_MEL)} <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
   }
-  lista.scrollTop = lista.scrollHeight;
 });
 
 const { data } = await supabase.auth.getSession();
