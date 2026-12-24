@@ -42,11 +42,28 @@ body {
   .encabezado-inner {
     grid-template-columns: 1fr;
     position: relative;
-    padding-right: 78px;
+    padding-right: 18px;
+  }
+
+  .buscador-centro {
+    justify-content: stretch;
+  }
+
+  #buscador {
+    max-width: 100%;
+    width: 100%;
+    font-size: 13px;
+    text-overflow: ellipsis;
   }
 
   .encabezado-inner .controles {
     position: static;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .btn-usuario {
+    margin-left: auto;
   }
 
   #btnAbrirCarrito {
@@ -526,4 +543,28 @@ body.carrito-abierto .ia-panel {
   gap: 6px;
   font-size: 13px;
 }
-```[cite: 5]
+
+@media (max-width: 600px) {
+  .panel-carrito {
+    width: 100vw;
+  }
+
+  .ia-fab {
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 12px 6px 6px;
+  }
+
+  .ia-panel {
+    right: 12px;
+    left: 12px;
+    bottom: 68px;
+    width: auto;
+    max-width: none;
+  }
+
+  body.carrito-abierto .ia-fab,
+  body.carrito-abierto .ia-panel {
+    right: 12px;
+  }
+}
