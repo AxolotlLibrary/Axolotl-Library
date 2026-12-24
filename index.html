@@ -463,20 +463,30 @@
     </div>
   </aside>
 
-  <button id="btnAbrirIA" class="ia-fab" type="button">Asistente IA</button>
-  <div id="panelIA" class="ia-panel" hidden>
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong>Asistente Axolotl</strong>
-      <button id="btnCerrarIA" class="btn-mini" type="button">✕</button>
+  <button id="btnAbrirIA" class="ia-fab btn-ia-flotante" type="button" aria-label="Abrir chat con Mel">
+    <img src="portadas/mel.jpg" alt="Mel, gatita gris de ojos caramelo" class="avatar-mel" />
+    <span>Mel</span>
+  </button>
+
+  <aside id="panelIA" class="ia-panel panel-ia" hidden>
+    <div class="panel-ia-header" style="display:flex;justify-content:space-between;align-items:center">
+      <div class="panel-ia-identidad" style="display:flex;align-items:center;gap:8px">
+        <img src="portadas/mel.jpg" alt="Mel, gatita gris de ojos caramelo" class="avatar-mel" />
+        <div>
+          <strong>Mel</strong>
+          <div class="texto-gris">Asistente en la web · Axolotl Library</div>
+        </div>
+      </div>
+      <button id="btnCerrarIA" class="btn-mini btn-cerrar" type="button" aria-label="Cerrar">✕</button>
     </div>
-    <div id="chatIALista" class="ia-mensajes">
-      <div class="texto-gris">Hola, preguntame por un libro, género, caramelos o cómo comprar.</div>
+    <div id="chatIALista" class="ia-mensajes chat-ia-lista">
+      <div class="texto-gris">Hola, le doy la bienvenida a Axolotl Library. Puede consultarme por libros, géneros, caramelos o cómo realizar su pedido.</div>
     </div>
-    <form id="formIA" style="display:flex;gap:6px">
+    <form id="formIA" class="form-ia" style="display:flex;gap:6px">
       <input id="inputIA" type="text" placeholder="Ej: libros de psicología..." required style="flex:1" />
       <button class="btn-blanco" type="submit">Enviar</button>
     </form>
-  </div>
+  </aside>
 
   <script type="module" src="app.js"></script>
 </body>
