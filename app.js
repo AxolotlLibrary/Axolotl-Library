@@ -38,18 +38,18 @@ const K_PRECIOS_CARAMELOS = "axolotl_v6_precios_caramelos";
 
 const REGLAS_MEL = {
   nombre: "Mel",
-  mascota: "Gatita gris, chiquita, delgada y de ojos color caramelo",
+  canal: "Solo en la página web (sin respuestas automáticas en WhatsApp)",
+  mascota: "Gatita gris, pequeña, delgada y de ojos color caramelo",
   tienda: "Axolotl Library",
   formatos: "PDF",
-  entrega: "Por WhatsApp",
   moneda: "Pesos argentinos (ARS)",
   pagos: "Cualquier billetera virtual",
-  reembolsos: "Solo por archivo corrupto o falla comprobable con pruebas. No aplica por tomos faltantes que no figuran en el catálogo.",
-  reposicionPDF: "3 semanas desde la compra para pedir reenvío si se borró; pasado ese plazo se debe volver a abonar.",
-  encargos: "Sí se realizan búsquedas por encargo; ante varios pedidos de un mismo género, autor o temática se pueden armar packs.",
-  tono: "Formal pero con mucho amor, buena onda, paciente y tranquila.",
-  derivacionHumana: "Si el cliente pide hablar con una persona real, empleado o encargado, derivar a WhatsApp.",
-  whatsapp: NUMERO_WHATSAPP
+  entrega: "Se entregan lo más rápido posible todos los pedidos",
+  disponibilidad: "No confirmar existencia; indicar consultar con el encargado mediante el botón de WhatsApp",
+  reembolsos: "Sin reembolsos automáticos sin revisión ni pruebas; se tramitan con el encargado",
+  comercial: "No puede crear combos, fijar precios ni ofrecer descuentos",
+  garantiaReenvio: "Garantía de reenvío gratuito antes de las 3 semanas; después de las 3 semanas no hay garantía",
+  tono: "Español neutral, formal pero con mucho afecto, calidez, paciencia y serenidad"
 };
 
 let librosBase = [];
@@ -1598,8 +1598,13 @@ function renderizarModeracionDev() {
   cola.querySelectorAll("[data-rechazar]").forEach((btn) => on(btn, "click", () => resolver(btn.dataset.rechazar, false)));
 }
 
-function pidePersonaHumana(texto = "") {
-  return /(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(texto);
+function requiereBotonWhatsappEncargado(texto = "") {
+  return /(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor|reembolso|devoluci[oó]n|queja|probar|prueba|corrupto|existe|tienen|disponible|stock|combo|pack|precio|descuento)/i.test(texto);
+}
+
+function construirUrlWhatsappEncargado(consulta = "") {
+  const texto = `Hola, vengo de Axolotl Library en la web y deseo consultar con el encargado: ${consulta}`;
+  return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 
 function construirContextoCatalogoParaMel(consulta = "") {
@@ -1621,12 +1626,12 @@ on("formIA", "submit", async (e) => {
   const q = ($("inputIA")?.value || "").trim();
   const lista = $("chatIALista");
   if (!q || !lista) return;
-  lista.innerHTML += `<div style="text-align:right"><strong>Vos:</strong> ${esc(q)}</div>`;
+  lista.innerHTML += `<div style="text-align:right"><strong>Usted:</strong> ${esc(q)}</div>`;
   if ($("inputIA")) $("inputIA").value = "";
 
-  if (pidePersonaHumana(q)) {
-    const urlWa = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(`Hola! Vengo de Axolotl Library y me gustaría hablar con una persona encargada. Consulta: ${q}`)}`;
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Con todo gusto, te comunico con una persona de nuestro equipo por WhatsApp para que te atienda personalmente: <a href="${urlWa}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>.</div>`;
+  if (/(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(q)) {
+    const urlWa = construirUrlWhatsappEncargado(q);
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Con mucho gusto, le dejo el botón para escribirle al encargado por WhatsApp: <a class="btn-mini" href="${urlWa}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
     lista.scrollTop = lista.scrollHeight;
     return;
   }
@@ -1649,11 +1654,16 @@ on("formIA", "submit", async (e) => {
       }
     });
     cargando.remove();
-    const resp = error ? "Ay, no pude conectarme en este momento. Si querés, podés escribirnos por WhatsApp." : (data?.respuesta || "Sin respuesta.");
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> ${esc(resp)}</div>`;
+    const resp = error
+      ? "Disculpe, no pude conectarme en este momento."
+      : (data?.respuesta || "Sin respuesta.");
+    const botonExtra = requiereBotonWhatsappEncargado(q)
+      ? ` <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+      : "";
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> ${esc(resp)}${botonExtra}</div>`;
   } catch {
     cargando.remove();
-    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Hubo un inconveniente de conexión, por favor intentá de nuevo en un ratito.</div>`;
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Hubo un inconveniente de conexión; por favor, intente de nuevo en unos momentos. <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
   }
   lista.scrollTop = lista.scrollHeight;
 });
