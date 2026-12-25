@@ -35,26 +35,22 @@ const K_MOVIMIENTOS = "axolotl_v6_movimientos";
 const K_COMPRAS_MANUALES = "axolotl_v6_compras_manuales";
 const K_BUSQUEDAS = "axolotl_v6_busquedas";
 const K_PRECIOS_CARAMELOS = "axolotl_v6_precios_caramelos";
+const K_DESEADOS = "axolotl_v6_deseados";
 
 const REGLAS_MEL = {
   nombre: "Mel",
   canal: "Solo en la página web (sin respuestas automáticas en WhatsApp)",
-  mascota: "No mencionar ni describir",
   tienda: "Axolotl Library",
   formatos: "PDF",
   moneda: "Pesos argentinos (ARS)",
   pagos: "Cualquier billetera virtual",
   entrega: "Se entregan lo más rápido posible todos los pedidos",
-  disponibilidad: "No confirmar existencia; indicar consultar con el encargado mediante el botón de WhatsApp",
+  disponibilidad: "No mencionar stock ni disponibilidad; siempre hay stock en libros digitales",
   reembolsos: "Sin reembolsos automáticos sin revisión ni pruebas; se tramitan con el encargado",
-  comercial: "No puede crear combos, fijar precios ni ofrecer descuentos",
+  comercial: "No indicar precios ni caramelos; no crear combos ni ofrecer descuentos",
   garantiaReenvio: "Garantía de reenvío gratuito antes de las 3 semanas; después de las 3 semanas no hay garantía",
-  tono: "Breve, directo y solo lo necesario",
-  instruccionEstricta:
-    "No te presentes, no describas quién sos ni menciones que sos una gatita o mascota. Si te saludan, respondé solo que estás ahí para ayudar. Máximo 1 o 2 oraciones cortas."
+  tono: "Español neutral, formal pero con mucho afecto, calidez, paciencia y serenidad"
 };
-
-const SALUDO_MEL = "Estoy acá para ayudarte.";
 
 let librosBase = [];
 let combosBase = [];
@@ -73,6 +69,7 @@ let movimientos = leerJson(K_MOVIMIENTOS, []);
 let comprasManuales = leerJson(K_COMPRAS_MANUALES, []);
 let busquedas = leerJson(K_BUSQUEDAS, []);
 let preciosCaramelos = leerJson(K_PRECIOS_CARAMELOS, {});
+let deseadosPorUsuario = leerJson(K_DESEADOS, {});
 
 let comentariosRemotos = [];
 let respuestasRemotas = [];
@@ -91,6 +88,10 @@ const setHtml = (id, h) => { const el = $(id); if (el) el.innerHTML = h; };
 const setOculto = (id, o) => { const el = $(id); if (el) el.hidden = Boolean(o); };
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const formatearPrecio = (m) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number(m) || 0);
+
+function iconoCarameloSvg(claseExtra = "") {
+  return `<svg class="icono-caramelo ${claseExtra}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 8 7 12 3 16"></polygon><polygon points="21 8 17 12 21 16"></polygon><circle cx="12" cy="12" r="5"></circle></svg>`;
+}
 
 function leerJson(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; } }
 function guardarJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -133,16 +134,21 @@ function archivoADataUrl(file) {
   });
 }
 
-function resolverNombreUsuario(item = {}) {
-  const key = String(item.usuario_key || item.usuarioKey || item.key || "").trim().toLowerCase();
-  const perfil = key
-    ? usuarios.find((u) =>
-        String(u.key || "").toLowerCase() === key ||
-        String(u.email || "").toLowerCase() === key ||
-        String(u.id || "").toLowerCase() === key
-      )
-    : null;
+function buscarPerfilPorKey(itemOrKey = {}) {
+  const key = typeof itemOrKey === "string"
+    ? itemOrKey.trim().toLowerCase()
+    : String(itemOrKey.usuario_key || itemOrKey.usuarioKey || itemOrKey.key || "").trim().toLowerCase();
+  if (!key) return null;
+  return usuarios.find((u) =>
+    String(u.key || "").toLowerCase() === key ||
+    String(u.email || "").toLowerCase() === key ||
+    String(u.id || "").toLowerCase() === key
+  ) || null;
+}
 
+function resolverNombreUsuario(item = {}) {
+  const perfil = buscarPerfilPorKey(item);
+  const key = String(item.usuario_key || item.usuarioKey || item.key || "").trim().toLowerCase();
   const candidato =
     item.nombre ||
     perfil?.nombre ||
@@ -156,6 +162,29 @@ function resolverNombreUsuario(item = {}) {
   const limpio = String(candidato || "Invitado").trim();
   if (limpio.includes("@")) return limpio.split("@")[0] || "Usuario";
   return limpio || "Invitado";
+}
+
+function resolverFotoUsuario(item = {}) {
+  const perfil = buscarPerfilPorKey(item);
+  const nombre = resolverNombreUsuario(item);
+  return item.foto || perfil?.foto || avatarPorDefecto(nombre);
+}
+
+function obtenerRankingOrdenado() { return [...usuarios].sort((a, b) => (Number(b.caramelos) || 0) - (Number(a.caramelos) || 0)); }
+function clasesTop(puesto) {
+  if (puesto === 1) return { aro: "aro-top-1", nombre: "nombre-top-1" };
+  if (puesto === 2) return { aro: "aro-top-2", nombre: "nombre-top-2" };
+  if (puesto === 3) return { aro: "aro-top-3", nombre: "nombre-top-3" };
+  return { aro: "", nombre: "" };
+}
+
+function clasesRankingUsuario(itemOrKey) {
+  const perfil = buscarPerfilPorKey(itemOrKey);
+  const key = perfil?.key || (typeof itemOrKey === "string" ? itemOrKey.trim().toLowerCase() : String(itemOrKey?.usuario_key || itemOrKey?.key || "").trim().toLowerCase());
+  const ordenados = obtenerRankingOrdenado();
+  const idx = ordenados.findIndex((u) => u.key === key);
+  if (idx === -1) return { aro: "", nombre: "" };
+  return clasesTop(idx + 1);
 }
 
 function formatearRespuestaEncuesta(raw) {
@@ -229,6 +258,35 @@ function esInvitado() { return !usuarioSupabase; }
 function claveUsuarioActual() { return usuarioSupabase ? (usuarioSupabase.email || usuarioSupabase.id).toLowerCase() : "invitado"; }
 function obtenerPerfilActual() { return usuarioSupabase ? usuarios.find((u) => u.key === claveUsuarioActual()) || null : null; }
 
+function obtenerDeseadosUsuario(key = claveUsuarioActual()) {
+  const arr = deseadosPorUsuario[key];
+  return Array.isArray(arr) ? arr : [];
+}
+
+function esDeseado(serial) {
+  const s = String(serial || "").trim().toUpperCase();
+  if (!s) return false;
+  return obtenerDeseadosUsuario().some((x) => String(x).toUpperCase() === s);
+}
+
+function alternarDeseado(libro) {
+  const s = String(libro?.serial || libro?.titulo || "").trim().toUpperCase();
+  if (!s) return;
+  const key = claveUsuarioActual();
+  const actual = new Set(obtenerDeseadosUsuario(key).map((x) => String(x).toUpperCase()));
+  if (actual.has(s)) {
+    actual.delete(s);
+    mostrarToast("Quitado de tu lista de deseados");
+  } else {
+    actual.add(s);
+    mostrarToast("Agregado a tu lista de deseados");
+  }
+  deseadosPorUsuario[key] = [...actual];
+  guardarJson(K_DESEADOS, deseadosPorUsuario);
+  renderizarGrilla();
+  renderizarDeseadosPerfil();
+}
+
 function esAdminActual() {
   const correo = (usuarioSupabase?.email || "").toLowerCase();
   const perfil = obtenerPerfilActual();
@@ -273,6 +331,19 @@ function apodoYaExiste(apodo) {
   const actualKey = claveUsuarioActual();
   return usuarios.some((u) => u.key !== actualKey && String(u.nombre || "").trim().toLowerCase() === q);
 }
+
+function cambiarPestanaPerfil(pestana = "datos") {
+  $("tabPerfilDatos")?.classList.toggle("activa", pestana === "datos");
+  $("tabPerfilDeseados")?.classList.toggle("activa", pestana === "deseados");
+  $("tabPerfilComentarios")?.classList.toggle("activa", pestana === "comentarios");
+  setOculto("panelPerfilDatos", pestana !== "datos");
+  setOculto("panelPerfilDeseados", pestana !== "deseados");
+  setOculto("panelPerfilComentarios", pestana !== "comentarios");
+}
+
+on("tabPerfilDatos", "click", () => cambiarPestanaPerfil("datos"));
+on("tabPerfilDeseados", "click", () => { renderizarDeseadosPerfil(); cambiarPestanaPerfil("deseados"); });
+on("tabPerfilComentarios", "click", () => { renderizarHistorialComentariosPerfil(); cambiarPestanaPerfil("comentarios"); });
 
 async function cargarDatosSupabase() {
   const consultarConFallback = async (tabla, columnasConFecha, columnasBase) => {
@@ -391,14 +462,6 @@ function asegurarPerfilDesdeSupabase(user) {
   return u;
 }
 
-function obtenerRankingOrdenado() { return [...usuarios].sort((a, b) => (Number(b.caramelos) || 0) - (Number(a.caramelos) || 0)); }
-function clasesTop(puesto) {
-  if (puesto === 1) return { aro: "aro-top-1", nombre: "nombre-top-1" };
-  if (puesto === 2) return { aro: "aro-top-2", nombre: "nombre-top-2" };
-  if (puesto === 3) return { aro: "aro-top-3", nombre: "nombre-top-3" };
-  return { aro: "", nombre: "" };
-}
-
 function crearNotificacion(key, texto, cantidad = 0) {
   notificaciones.unshift({ id: Date.now() + "-" + Math.random().toString(16).slice(2), key, cantidad: Number(cantidad) || 0, motivo: texto, leida: false, fecha: new Date().toLocaleString("es-AR") });
   guardarJson(K_NOTIFS, notificaciones);
@@ -466,6 +529,56 @@ function renderizarGrillaGenerosPerfil(perfil) {
   }).join("");
 }
 
+function renderizarHistorialComentariosPerfil() {
+  const cont = $("historialComentariosPerfil");
+  if (!cont) return;
+  if (esInvitado()) {
+    cont.innerHTML = `<p class="texto-gris">Iniciá sesión para ver el historial de tus comentarios aprobados.</p>`;
+    return;
+  }
+  const key = claveUsuarioActual();
+  const aprobados = comentariosRemotos.filter((c) => String(c.usuario_key || "").toLowerCase() === key && c.estado === "aprobado");
+  if (!aprobados.length) {
+    cont.innerHTML = `<p class="texto-gris">Todavía no tenés comentarios aprobados.</p>`;
+    return;
+  }
+  cont.innerHTML = aprobados.map((c) => `<div class="item-lista"><div>${esc(c.texto)}</div></div>`).join("");
+}
+
+function renderizarDeseadosPerfil() {
+  const cont = $("listaDeseadosPerfil");
+  if (!cont) return;
+  const ids = obtenerDeseadosUsuario();
+  if (!ids.length) {
+    cont.innerHTML = `<p class="texto-gris">Tu lista de deseados está vacía.</p>`;
+    return;
+  }
+  const items = ids.map((id) => librosBase.find((l) => String(l.serial || l.titulo || "").trim().toUpperCase() === String(id).toUpperCase())).filter(Boolean);
+  if (!items.length) {
+    cont.innerHTML = `<p class="texto-gris">Tu lista de deseados está vacía.</p>`;
+    return;
+  }
+  cont.innerHTML = items.map((l) => `
+    <div class="item-lista">
+      <div><strong>${esc(l.titulo || "Sin título")}</strong> <span class="texto-gris">· ${esc(l.autor || "Autor")}</span></div>
+      <div class="fila-botones">
+        <button class="btn-mini" type="button" data-abrir-deseado="${esc(l.serial || l.titulo)}">Ver</button>
+        <button class="btn-mini" type="button" data-quitar-deseado="${esc(l.serial || l.titulo)}">♥</button>
+      </div>
+    </div>
+  `).join("");
+  cont.querySelectorAll("[data-abrir-deseado]").forEach((btn) => on(btn, "click", () => {
+    const ref = String(btn.dataset.abrirDeseado).toUpperCase();
+    const libro = librosBase.find((l) => String(l.serial || l.titulo || "").trim().toUpperCase() === ref);
+    if (libro) abrirDetalleLibro(libro);
+  }));
+  cont.querySelectorAll("[data-quitar-deseado]").forEach((btn) => on(btn, "click", () => {
+    const ref = String(btn.dataset.quitarDeseado).toUpperCase();
+    const libro = librosBase.find((l) => String(l.serial || l.titulo || "").trim().toUpperCase() === ref);
+    if (libro) alternarDeseado(libro);
+  }));
+}
+
 function actualizarCabeceraUsuario() {
   const perfil = obtenerPerfilActual();
   const avatar = $("avatarHeader");
@@ -484,11 +597,15 @@ function actualizarCabeceraUsuario() {
     if ($("perfilBio")) $("perfilBio").value = perfil.bio || "";
     setTexto("btnGuardarPerfil", perfil.onboarding_completado ? "Guardar perfil" : `Completar perfil (+${PREMIO_BIENVENIDA} caramelos)`);
     renderizarGrillaGenerosPerfil(perfil);
+    renderizarHistorialComentariosPerfil();
+    renderizarDeseadosPerfil();
   } else {
     setOculto("bloqueCaramelos", true);
     setTexto("textoBtnUsuario", "Invitado · Iniciar sesión");
     if (avatar) avatar.hidden = true;
     if ($("btnIrAdmin")) $("btnIrAdmin").hidden = true;
+    renderizarHistorialComentariosPerfil();
+    renderizarDeseadosPerfil();
   }
 }
 
@@ -586,6 +703,7 @@ async function sincronizarSesionSupabase(session) {
 
   if (usuarioSupabase && perfil && !perfil.onboarding_completado) {
     onboardingBloqueado = true;
+    cambiarPestanaPerfil("datos");
     setTexto("tituloModalPerfil", "Completar perfil");
     setTexto("btnGuardarPerfil", `Completar perfil (+${PREMIO_BIENVENIDA} caramelos)`);
     setOculto("subtituloOnboardingPerfil", false);
@@ -614,6 +732,8 @@ function renderizarTodo() {
   renderizarPerfilesAdmin();
   renderizarResultadosDevLibros();
   renderizarAportesSupabase();
+  renderizarHistorialComentariosPerfil();
+  renderizarDeseadosPerfil();
 }
 
 async function iniciar() {
@@ -700,7 +820,7 @@ function abrirDetalleCombo(combo) {
       <div style="display:flex;flex-direction:column;gap:8px">
         <span class="serial">PACK DIGITAL</span>
         <h2 class="subtitulo" style="margin:0">${esc(combo.titulo || "Pack")}</h2>
-        <div class="libro-precio" style="font-size:19px">${formatearPrecio(combo.precio)} · ${costoCar} caramelos</div>
+        <div class="libro-precio" style="font-size:19px">${formatearPrecio(combo.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
         <button id="btnComboAddModal" class="btn-blanco" type="button">Agregar pack al carrito</button>
       </div>
     </div>
@@ -791,8 +911,8 @@ function renderizarGrilla() {
               <div class="libro-titulo">${esc(p.titulo || "Pack")}</div>
               <p class="texto-gris">Tocá para ver los libros incluidos</p>
             </div>
-            <div class="libro-precio">${formatearPrecio(p.precio)} · ${costoCar} car.</div>
-            <button class="btn-blanco" type="button" data-add-combo="${inicio + idx}">Agregar pack al carrito</button>
+            <div class="libro-precio">${formatearPrecio(p.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
+            <button class="btn-blanco btn-tarjeta-add" type="button" data-add-combo="${inicio + idx}">Agregar pack</button>
           </article>
         `;
       }).join("");
@@ -804,6 +924,7 @@ function renderizarGrilla() {
     } else {
       grilla.innerHTML = visibles.map((l, idx) => {
         const costoCar = obtenerPrecioCaramelos(l, "libro");
+        const marcado = esDeseado(l.serial || l.titulo);
         return `
           <article class="tarjeta">
             <div class="zona-clic" data-det="${inicio + idx}">
@@ -812,8 +933,11 @@ function renderizarGrilla() {
               <div class="libro-titulo">${esc(l.titulo || "Sin título")}</div>
               <div class="libro-autor">${esc(l.autor || "Autor no especificado")}</div>
             </div>
-            <div class="libro-precio">${formatearPrecio(l.precio)} · ${costoCar} car.</div>
-            <button class="btn-blanco" type="button" data-add="${inicio + idx}">Agregar al carrito</button>
+            <div class="libro-precio">${formatearPrecio(l.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
+            <div class="fila-botones fila-tarjeta-acciones">
+              <button class="btn-blanco btn-tarjeta-add" type="button" data-add="${inicio + idx}">Agregar al carrito</button>
+              <button class="btn-gris btn-deseado ${marcado ? "activo" : ""}" type="button" data-fav="${inicio + idx}" aria-label="Lista de deseados" title="Lista de deseados">${marcado ? "♥" : "♡"}</button>
+            </div>
           </article>
         `;
       }).join("");
@@ -821,6 +945,11 @@ function renderizarGrilla() {
       grilla.querySelectorAll("[data-add]").forEach((btn) => on(btn, "click", () => {
         const l = librosFiltrados[Number(btn.dataset.add)];
         agregarAlCarrito({ ...l, tipo: "libro", costoCaramelos: obtenerPrecioCaramelos(l, "libro") }, btn);
+      }));
+      grilla.querySelectorAll("[data-fav]").forEach((btn) => on(btn, "click", (e) => {
+        e.stopPropagation();
+        const l = librosFiltrados[Number(btn.dataset.fav)];
+        if (l) alternarDeseado(l);
       }));
     }
   }
@@ -883,7 +1012,12 @@ on("btnIrRegistro", "click", () => alternarVistaAuth("registro"));
 
 on("backdropGeneral", "click", cerrarTodosModales);
 on("btnAbrirLogin", "click", () => {
-  if (usuarioSupabase) return abrirModal($("modalPerfil"));
+  if (usuarioSupabase) {
+    cambiarPestanaPerfil("datos");
+    renderizarHistorialComentariosPerfil();
+    renderizarDeseadosPerfil();
+    return abrirModal($("modalPerfil"));
+  }
   alternarVistaAuth("registro");
   evaluarRequisitosPassword($("regPassword")?.value || "");
   abrirModal($("modalLogin"));
@@ -917,15 +1051,37 @@ function abrirDetalleLibro(libro) {
   if (!libro) return;
   const serial = libro.serial || "SIN-SERIAL";
   const costoCar = obtenerPrecioCaramelos(libro, "libro");
+  const marcado = esDeseado(libro.serial || libro.titulo);
   const aprobados = comentariosRemotos.filter((c) => (c.serial || c.serial_libro) === serial && c.estado === "aprobado");
   const listaHtml = aprobados.length ? aprobados.map((c) => {
+    const rankC = clasesRankingUsuario(c);
+    const nombreC = resolverNombreUsuario(c);
+    const fotoC = resolverFotoUsuario(c);
+    const fbC = avatarPorDefecto(nombreC);
     const resps = respuestasRemotas.filter((r) => r.comentario_id === c.id && r.estado === "aprobado");
     return `
       <div class="comentario-card">
-        <div class="comentario-header"><strong>${esc(resolverNombreUsuario(c))}</strong></div>
+        <div class="comentario-header">
+          <img class="avatar-comentario ${rankC.aro}" src="${esc(fotoC)}" alt="${esc(nombreC)}" onerror="this.onerror=null;this.src='${esc(fbC)}';" />
+          <strong class="${rankC.nombre}">${esc(nombreC)}</strong>
+        </div>
         <p class="texto-gris" style="color:var(--g-100)">${esc(c.texto)}</p>
         <div class="comentario-respuestas">
-          ${resps.map((r) => `<div class="comentario-card"><strong>${esc(resolverNombreUsuario(r))}</strong><p class="texto-gris" style="color:var(--g-100)">${esc(r.texto)}</p></div>`).join("")}
+          ${resps.map((r) => {
+            const rankR = clasesRankingUsuario(r);
+            const nombreR = resolverNombreUsuario(r);
+            const fotoR = resolverFotoUsuario(r);
+            const fbR = avatarPorDefecto(nombreR);
+            return `
+              <div class="comentario-card">
+                <div class="comentario-header">
+                  <img class="avatar-comentario ${rankR.aro}" src="${esc(fotoR)}" alt="${esc(nombreR)}" onerror="this.onerror=null;this.src='${esc(fbR)}';" />
+                  <strong class="${rankR.nombre}">${esc(nombreR)}</strong>
+                </div>
+                <p class="texto-gris" style="color:var(--g-100)">${esc(r.texto)}</p>
+              </div>
+            `;
+          }).join("")}
         </div>
       </div>
     `;
@@ -940,8 +1096,11 @@ function abrirDetalleLibro(libro) {
         <div class="libro-autor"><strong>Autor:</strong> ${esc(libro.autor || "No especificado")}</div>
         <div class="libro-autor"><strong>Géneros:</strong> ${esc(parsearGeneros(libro.categoria).join(", ") || "General")}</div>
         <p class="texto-gris">${esc(libro.sinopsis || "Libro digital disponible.")}</p>
-        <div class="libro-precio" style="font-size:19px">${formatearPrecio(libro.precio)} · ${costoCar} caramelos</div>
-        <button id="btnDetAdd" class="btn-blanco" type="button">Agregar al carrito</button>
+        <div class="libro-precio" style="font-size:19px">${formatearPrecio(libro.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
+        <div class="fila-botones">
+          <button id="btnDetAdd" class="btn-blanco btn-tarjeta-add" type="button" style="flex:1">Agregar al carrito</button>
+          <button id="btnDetFav" class="btn-gris btn-deseado ${marcado ? "activo" : ""}" type="button" aria-label="Lista de deseados">${marcado ? "♥ En deseados" : "♡ Deseados"}</button>
+        </div>
       </div>
     </div>
     <div class="card-panel" style="margin-top:16px">
@@ -956,6 +1115,10 @@ function abrirDetalleLibro(libro) {
   `);
 
   on("btnDetAdd", "click", () => { agregarAlCarrito({ ...libro, tipo: "libro", costoCaramelos: costoCar }); cerrarTodosModales(); });
+  on("btnDetFav", "click", () => {
+    alternarDeseado(libro);
+    abrirDetalleLibro(libro);
+  });
   on("formComentario", "submit", async (e) => {
     e.preventDefault();
     const txt = ($("textoComentario")?.value || "").trim();
@@ -965,7 +1128,7 @@ function abrirDetalleLibro(libro) {
     const key = claveUsuarioActual();
     const nombreAutor = invitado ? "Invitado" : (perfil?.nombre || "Lector");
     const id = Date.now() + "-" + Math.random().toString(16).slice(2);
-    const registro = { id, serial, serial_libro: serial, usuario_key: key, usuario: nombreAutor, autor_nombre: nombreAutor, texto: txt, premio: invitado ? 0 : PREMIO_COMENTARIO, estado: "pendiente" };
+    const registro = { id, serial, serial_libro: serial, usuario_key: key, usuario: nombreAutor, autor_nombre: nombreAutor, foto: perfil?.foto || "", texto: txt, premio: invitado ? 0 : PREMIO_COMENTARIO, estado: "pendiente" };
 
     const { error } = await supabase.from("comentarios").insert(registro);
     if (error) return setTexto("estadoComentario", `No se pudo guardar en Supabase: ${error.message}`);
@@ -1105,7 +1268,7 @@ function renderizarCarrito() {
   if (!carrito.length) {
     if (lista) lista.innerHTML = `<p class="texto-gris">El carrito está vacío.</p>`;
     setTexto("totalCarrito", formatearPrecio(0));
-    setTexto("totalCarritoCaramelos", "0 caramelos");
+    setTexto("totalCarritoCaramelos", "0");
     setTexto("estadoSaldoCarrito", "");
     if (btnNormal) btnNormal.disabled = true;
     if (btnCaramelos) btnCaramelos.disabled = true;
@@ -1119,13 +1282,13 @@ function renderizarCarrito() {
       const costo = obtenerPrecioCaramelos(it, it.tipo);
       subtotalPesos += Number(it.precio) || 0;
       subtotalCaramelos += costo;
-      return `<div class="item-lista"><div><div class="libro-titulo">${esc(it.titulo)}</div><div class="libro-autor">${formatearPrecio(it.precio)} · ${costo} caramelos</div></div><button class="btn-mini" type="button" data-del-item="${i}">Quitar</button></div>`;
+      return `<div class="item-lista"><div><div class="libro-titulo">${esc(it.titulo)}</div><div class="libro-autor">${formatearPrecio(it.precio)} · ${iconoCarameloSvg()} ${costo}</div></div><button class="btn-mini" type="button" data-del-item="${i}">Quitar</button></div>`;
     }).join("");
     lista.querySelectorAll("[data-del-item]").forEach((b) => on(b, "click", () => { carrito.splice(Number(b.dataset.delItem), 1); guardarJson(K_CARRITO, carrito); renderizarCarrito(); }));
   }
 
   setTexto("totalCarrito", formatearPrecio(subtotalPesos));
-  setTexto("totalCarritoCaramelos", `${subtotalCaramelos} caramelos`);
+  setTexto("totalCarritoCaramelos", String(subtotalCaramelos));
 
   if (esInvitado()) {
     setTexto("estadoSaldoCarrito", "Modo invitado: podés pedir por WhatsApp, pero no podés canjear ni acumular caramelos.");
@@ -1392,14 +1555,28 @@ function filtrarUsuariosSimilares(texto) {
   if (!q) return [];
   return usuarios.filter((u) => `${u.nombre || ""} ${u.email || ""} ${u.key || ""}`.toLowerCase().includes(q));
 }
+function sincronizarRolEnSelect(valorUsuario) {
+  const sel = $("adminRolTarget");
+  if (!sel) return;
+  const q = String(valorUsuario || "").trim().toLowerCase();
+  const u = usuarios.find((x) => x.key === q || String(x.nombre || "").trim().toLowerCase() === q || String(x.email || "").trim().toLowerCase() === q);
+  if (u) {
+    const rolActual = String(u.rol || "cliente").toLowerCase();
+    sel.value = rolActual === "admin" ? "admin" : "cliente";
+  }
+}
 function renderizarSugerenciasCaramelos() {
   const input = $("adminUsuarioTarget"); const cont = $("sugerenciasCaramelosAdmin");
   if (!input || !cont) return;
   const matches = filtrarUsuariosSimilares(input.value);
   if (!matches.length) { cont.hidden = true; cont.innerHTML = ""; return; }
   cont.hidden = false;
-  cont.innerHTML = matches.map((u) => `<div class="item-lista" style="cursor:pointer" data-pick-caramelos="${esc(u.nombre || u.key)}"><div><strong>${esc(resolverNombreUsuario(u))}</strong></div><span>${Number(u.caramelos) || 0} car.</span></div>`).join("");
-  cont.querySelectorAll("[data-pick-caramelos]").forEach((el) => on(el, "click", () => { input.value = el.dataset.pickCaramelos; cont.hidden = true; }));
+  cont.innerHTML = matches.map((u) => `<div class="item-lista" style="cursor:pointer" data-pick-caramelos="${esc(u.nombre || u.key)}"><div><strong>${esc(resolverNombreUsuario(u))}</strong> <span class="texto-gris">(${esc(u.rol || "cliente")})</span></div><span>${Number(u.caramelos) || 0} car.</span></div>`).join("");
+  cont.querySelectorAll("[data-pick-caramelos]").forEach((el) => on(el, "click", () => {
+    input.value = el.dataset.pickCaramelos;
+    sincronizarRolEnSelect(input.value);
+    cont.hidden = true;
+  }));
 }
 function renderizarSugerenciasPerfil() {
   const input = $("devBuscarPerfil"); const cont = $("sugerenciasPerfilAdmin");
@@ -1410,8 +1587,8 @@ function renderizarSugerenciasPerfil() {
   cont.innerHTML = matches.map((u) => `<div class="item-lista" style="cursor:pointer" data-pick-perfil="${esc(u.key)}"><div><strong>${esc(resolverNombreUsuario(u))}</strong></div><button class="btn-mini" type="button">Abrir</button></div>`).join("");
   cont.querySelectorAll("[data-pick-perfil]").forEach((el) => on(el, "click", () => { cont.hidden = true; abrirInspeccionPerfil(el.dataset.pickPerfil); }));
 }
-on("adminUsuarioTarget", "input", renderizarSugerenciasCaramelos);
-on("adminUsuarioTarget", "focus", renderizarSugerenciasCaramelos);
+on("adminUsuarioTarget", "input", () => { renderizarSugerenciasCaramelos(); sincronizarRolEnSelect($("adminUsuarioTarget")?.value); });
+on("adminUsuarioTarget", "focus", () => { renderizarSugerenciasCaramelos(); sincronizarRolEnSelect($("adminUsuarioTarget")?.value); });
 
 function renderizarPerfilesAdmin() {
   const cont = $("listaPerfilesAdmin"); if (!cont) return;
@@ -1425,7 +1602,7 @@ on("devBuscarPerfil", "focus", renderizarSugerenciasPerfil);
 
 function abrirInspeccionPerfil(key) {
   const u = usuarios.find((x) => x.key === key); if (!u) return;
-  const coms = comentariosRemotos.filter((c) => c.usuario_key === key);
+  const coms = comentariosRemotos.filter((c) => c.usuario_key === key && c.estado === "aprobado");
   const encs = respuestasEncuestasRemotas.filter((r) => r.usuario_key === key);
   const movs = movimientos.filter((m) => m.key === key);
   const comps = comprasManuales.filter((c) => c.key === key);
@@ -1448,7 +1625,7 @@ function abrirInspeccionPerfil(key) {
     </div>
 
     <div class="card-panel" style="margin-top:8px"><h3>Movimientos (${movs.length})</h3>${movs.map((m) => `<div class="item-lista">${m.cantidad} · ${esc(m.motivo)}</div>`).join("") || `<p class="texto-gris">Sin movimientos.</p>`}</div>
-    <div class="card-panel" style="margin-top:8px"><h3>Comentarios (${coms.length})</h3>${coms.map((c) => `<div class="item-lista">[${esc(c.serial || c.serial_libro)}] ${esc(c.texto)}</div>`).join("") || `<p class="texto-gris">Sin comentarios.</p>`}</div>
+    <div class="card-panel" style="margin-top:8px"><h3>Comentarios (${coms.length})</h3>${coms.map((c) => `<div class="item-lista">${esc(c.texto)}</div>`).join("") || `<p class="texto-gris">Sin comentarios.</p>`}</div>
     <div class="card-panel" style="margin-top:8px"><h3>Encuestas (${encs.length})</h3>${encs.map((r) => { const enc = encMap.get(String(r.encuesta_id)); return `<div class="item-lista"><div><strong>${esc(enc?.pregunta || `Encuesta #${r.encuesta_id}`)}</strong><div class="texto-gris">Respuesta: ${esc(formatearRespuestaEncuesta(r.respuesta))} (${esc(r.estado)})</div></div></div>`; }).join("") || `<p class="texto-gris">Sin encuestas.</p>`}</div>
   `);
 
@@ -1544,8 +1721,8 @@ on("formAdminCaramelos", "submit", async (e) => {
   const target = ($("adminUsuarioTarget")?.value || "").trim().toLowerCase();
   const cant = Number($("adminCaramelosCant")?.value) || 0;
   const motivo = ($("adminMotivo")?.value || "").trim() || "Ajuste";
-  const rol = $("adminRolTarget")?.value || "cliente";
-  const u = usuarios.find((x) => x.key === target || String(x.nombre || "").trim().toLowerCase() === target);
+  const u = usuarios.find((x) => x.key === target || String(x.nombre || "").trim().toLowerCase() === target || String(x.email || "").trim().toLowerCase() === target);
+  const rol = $("adminRolTarget")?.value || u?.rol || "cliente";
   if (u?.id) {
     try { await supabase.from("perfiles").update({ rol }).eq("id", u.id); } catch {}
     u.rol = rol;
@@ -1588,6 +1765,7 @@ function renderizarModeracionDev() {
       if (error) return alert(`No se pudo actualizar comentario: ${error.message}`);
       it.estado = estado;
       if (aprobar && it.usuario_key !== "invitado" && Number(it.premio) > 0) await ajustarCaramelos(it.usuario_key, it.premio, `Comentario aprobado (${it.serial || it.serial_libro || "SIN-SERIAL"})`);
+      renderizarHistorialComentariosPerfil();
     } else if (tipo === "enc") {
       const it = respuestasEncuestasRemotas.find((x) => String(x.id) === String(id)); if (!it) return;
       const { error } = await supabase.from("respuestas_encuestas").update({ estado }).eq("id", id);
@@ -1603,7 +1781,7 @@ function renderizarModeracionDev() {
 }
 
 function requiereBotonWhatsappEncargado(texto = "") {
-  return /(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor|reembolso|devoluci[oó]n|queja|probar|prueba|corrupto|existe|tienen|disponible|stock|combo|pack|precio|descuento)/i.test(texto);
+  return /(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor|reembolso|devoluci[oó]n|queja|probar|prueba|corrupto|combo|pack|descuento)/i.test(texto);
 }
 
 function construirUrlWhatsappEncargado(consulta = "") {
@@ -1611,69 +1789,115 @@ function construirUrlWhatsappEncargado(consulta = "") {
   return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
 }
 
+function limpiarRespuestaMel(texto = "") {
+  return String(texto || "")
+    .replace(/\bserial\s*:?\s*[A-Z0-9_-]+\b/gi, "")
+    .replace(/\[\s*[A-Z]{1,6}[-_ ]?\d+[A-Z0-9_-]*\s*\]/gi, "")
+    .replace(/\(\s*[A-Z]{1,6}[-_ ]?\d+[A-Z0-9_-]*\s*\)/gi, "")
+    .replace(/\bAX[-_ ]?\d+\b/gi, "")
+    .replace(/\s*\|\s*\d+\s*car(?:amelos)?\.?/gi, "")
+    .replace(/\b\d+\s*caracteres\b/gi, "")
+    .replace(/\$\s*[\d.,]+/g, "")
+    .replace(/\b(consultar|consultá|consulte)\s+(disponibilidad|existencia|stock)[^.?!]*[.?!]?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function escaparRegex(str = "") {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function enlazarTitulosLibrosEnRespuestaMel(texto = "") {
+  const limpio = limpiarRespuestaMel(texto);
+  const candidatos = librosBase
+    .filter((l) => String(l?.titulo || "").trim().length >= 3)
+    .sort((a, b) => String(b.titulo).length - String(a.titulo).length);
+
+  if (!candidatos.length) return esc(limpio);
+
+  const mapaTitulos = new Map();
+  for (const l of candidatos) {
+    const titulo = String(l.titulo).trim();
+    const key = titulo.toLowerCase();
+    if (!mapaTitulos.has(key)) mapaTitulos.set(key, l);
+  }
+
+  const patrones = [...mapaTitulos.keys()].slice(0, 120).map((t) => escaparRegex(t));
+  if (!patrones.length) return esc(limpio);
+
+  const regex = new RegExp(`(?<![\\p{L}\\p{N}])(${patrones.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+
+  let resultado = "";
+  let ultimoIndice = 0;
+
+  for (const match of limpio.matchAll(regex)) {
+    const inicio = match.index ?? 0;
+    const encontrado = match[0] || "";
+    const libro = mapaTitulos.get(encontrado.toLowerCase());
+
+    resultado += esc(limpio.slice(ultimoIndice, inicio));
+    if (libro) {
+      resultado += `<button type="button" class="link-auth-inline" data-mel-libro="${esc(libro.serial || libro.titulo)}">${esc(encontrado)}</button>`;
+    } else {
+      resultado += esc(encontrado);
+    }
+    ultimoIndice = inicio + encontrado.length;
+  }
+
+  resultado += esc(limpio.slice(ultimoIndice));
+  return resultado;
+}
+
 function construirContextoCatalogoParaMel(consulta = "") {
   const q = consulta.toLowerCase();
   const coincidencias = librosBase
-    .filter((l) => `${l.serial || ""} ${l.titulo || ""} ${l.autor || ""} ${l.categoria || ""}`.toLowerCase().includes(q))
+    .filter((l) => `${l.titulo || ""} ${l.autor || ""} ${l.categoria || ""}`.toLowerCase().includes(q))
     .slice(0, 12);
   const baseLibros = (coincidencias.length ? coincidencias : librosBase.slice(0, 20))
-    .map((l) => `[${l.serial || "S/N"}] ${l.titulo || "Sin título"} - ${l.autor || "Autor"} (${formatearPrecio(l.precio)} | ${obtenerPrecioCaramelos(l, "libro")} car.)`);
+    .map((l) => `${l.titulo || "Sin título"} - ${l.autor || "Autor"}`);
   const baseCombos = combosBase.slice(0, 10)
-    .map((c) => `PACK [${c.serial || "PACK"}] ${c.titulo || "Pack"} (${formatearPrecio(c.precio)})`);
+    .map((c) => `PACK ${c.titulo || "Pack"}`);
   return [...baseLibros, ...baseCombos].join(" | ");
 }
 
-function esSaludoSimpleMel(texto = "") {
-  return /^(hola|buenas|hey|qu[eé] tal|hola mel|buen d[ií]a|buenas tardes|buenas noches)[!.?]*$/i.test(texto.trim());
-}
-
-function resumirRespuestaMel(texto = "") {
-  const limpio = String(texto || "").replace(/\s+/g, " ").trim();
-  if (!limpio) return SALUDO_MEL;
-  const oraciones = limpio.match(/[^.!?]+[.!?]?/g) || [limpio];
-  return oraciones.slice(0, 2).join(" ").trim();
-}
-
-function agregarMensajeMel(lista, autor, contenidoHtml) {
-  const div = document.createElement("div");
-  div.className = autor === "user" ? "ia-msg ia-msg-user" : "ia-msg ia-msg-mel";
-  div.innerHTML = contenidoHtml;
-  lista.appendChild(div);
-  lista.scrollTop = lista.scrollHeight;
-  return div;
-}
-
-on("btnAbrirIA", "click", () => {
-  const panel = $("panelIA");
-  if (!panel) return;
-  const abrir = panel.hidden;
-  panel.hidden = !abrir;
-  const lista = $("chatIALista");
-  if (abrir && lista && !lista.children.length) {
-    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> ${esc(SALUDO_MEL)}`);
-  }
+on("chatIALista", "click", (e) => {
+  const btn = e.target.closest("[data-mel-libro]");
+  if (!btn) return;
+  const ref = String(btn.dataset.melLibro || "").trim().toLowerCase();
+  const libro = librosBase.find(
+    (l) =>
+      String(l.serial || "").trim().toLowerCase() === ref ||
+      String(l.titulo || "").trim().toLowerCase() === ref
+  );
+  if (!libro) return;
+  cambiarSeccionCatalogo("libros");
+  setOculto("panelIA", true);
+  abrirDetalleLibro(libro);
 });
+
+on("btnAbrirIA", "click", () => setOculto("panelIA", !$("panelIA").hidden));
 on("btnCerrarIA", "click", () => setOculto("panelIA", true));
 on("formIA", "submit", async (e) => {
   e.preventDefault();
   const q = ($("inputIA")?.value || "").trim();
   const lista = $("chatIALista");
   if (!q || !lista) return;
-  agregarMensajeMel(lista, "user", `<strong>Usted:</strong> ${esc(q)}`);
+  lista.innerHTML += `<div style="text-align:right"><strong>Usted:</strong> ${esc(q)}</div>`;
   if ($("inputIA")) $("inputIA").value = "";
-
-  if (esSaludoSimpleMel(q)) {
-    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> ${esc(SALUDO_MEL)}`);
-    return;
-  }
 
   if (/(persona real|humano|empleado|encargado|dueñ|atenci[oó]n humana|hablar con alguien|asesor)/i.test(q)) {
     const urlWa = construirUrlWhatsappEncargado(q);
-    agregarMensajeMel(lista, "mel", `<strong>Mel:</strong> Consultá por WhatsApp: <a class="btn-mini" href="${urlWa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`);
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Puede comunicarse con el encargado por <a class="link-auth-inline" href="${urlWa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</div>`;
+    lista.scrollTop = lista.scrollHeight;
     return;
   }
 
-  const cargando = agregarMensajeMel(lista, "mel", "...");
+  const cargando = document.createElement("div");
+  cargando.className = "texto-gris";
+  cargando.textContent = "Mel...";
+  lista.appendChild(cargando);
+  lista.scrollTop = lista.scrollHeight;
+
   const contextoCatalogo = construirContextoCatalogoParaMel(q);
 
   try {
@@ -1682,20 +1906,23 @@ on("formIA", "submit", async (e) => {
       body: {
         prompt: q,
         contextoCatalogo,
-        reglasMel: REGLAS_MEL,
-        max_tokens: 120
+        reglasMel: REGLAS_MEL
       }
     });
+    cargando.remove();
     const resp = error
-      ? SALUDO_MEL
-      : resumirRespuestaMel(data?.respuesta || SALUDO_MEL);
+      ? "No disponible en este momento."
+      : (data?.respuesta || "Sin respuesta.");
+    const respHtml = error ? esc(resp) : enlazarTitulosLibrosEnRespuestaMel(resp);
     const botonExtra = requiereBotonWhatsappEncargado(q)
-      ? ` <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+      ? ` Puede comunicarse con el encargado por <a class="link-auth-inline" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>.`
       : "";
-    cargando.innerHTML = `<strong>Mel:</strong> ${esc(resp)}${botonExtra}`;
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> ${respHtml}${botonExtra}</div>`;
   } catch {
-    cargando.innerHTML = `<strong>Mel:</strong> ${esc(SALUDO_MEL)} <a class="btn-mini" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
+    cargando.remove();
+    lista.innerHTML += `<div class="texto-gris" style="color:#e5e5e5"><strong>Mel:</strong> Error de conexión. Puede comunicarse con el encargado por <a class="link-auth-inline" href="${construirUrlWhatsappEncargado(q)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</div>`;
   }
+  lista.scrollTop = lista.scrollHeight;
 });
 
 const { data } = await supabase.auth.getSession();
