@@ -29,7 +29,7 @@
       </div>
 
       <div id="filtrosCatalogo" class="buscador-centro">
-        <input id="buscador" type="search" placeholder="Buscar por título, autor, serial, categoría o precio..." aria-label="Buscar libros" />
+        <input id="buscador" type="search" placeholder="Buscar por título, autor, serial, categoría o precio" aria-label="Buscar libros" />
       </div>
 
       <div class="controles">
@@ -229,9 +229,14 @@
             <input id="devFormato" type="text" placeholder="Formato (PDF + EPUB)" required />
             <input id="devPrecio" type="number" placeholder="Precio en pesos" required />
             <input id="devCaramelos" type="number" min="0" placeholder="Precio en caramelos (opcional, ej: 2000)" />
+
             <input id="devPortada" type="text" placeholder="Ruta portada (ej: portadas/ax-0003.webp)" />
+            <input id="devPortadaArchivo" type="file" accept="image/*" hidden />
+            <button id="btnAdjuntarPortadaMobile" class="btn-gris solo-mobile" type="button">Adjuntar portada</button>
+            <span id="nombrePortadaAdjunta" class="texto-gris solo-mobile" hidden></span>
+
             <textarea id="devSinopsis" rows="2" placeholder="Sinopsis"></textarea>
-            <div class="fila-botones">
+            <div class="fila-botones fila-acciones-libro">
               <button class="btn-blanco" type="submit">Guardar libro</button>
               <button id="btnLimpiarFormLibro" class="btn-gris" type="button">Limpiar formulario</button>
               <button id="btnEliminarLibroDev" class="btn-gris" type="button">Eliminar libro</button>

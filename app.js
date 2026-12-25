@@ -296,6 +296,10 @@ function esAdminActual() {
   return false;
 }
 
+function actualizarLayoutAdminMobile() {
+  document.body.classList.toggle("admin-mobile-layout", Boolean(esAdminActual()));
+}
+
 function normalizarClavePrecio(tipo, serial) { return `${tipo === "combo" ? "combo" : "libro"}:${String(serial || "").trim().toUpperCase()}`; }
 function obtenerPrecioCaramelos(item, tipoFallback = "libro") {
   const tipo = item?.tipo === "combo" || tipoFallback === "combo" ? "combo" : "libro";
@@ -582,13 +586,16 @@ function renderizarDeseadosPerfil() {
 function actualizarCabeceraUsuario() {
   const perfil = obtenerPerfilActual();
   const avatar = $("avatarHeader");
+  const esAdmin = esAdminActual();
+  actualizarLayoutAdminMobile();
+
   if (usuarioSupabase && perfil) {
     setOculto("bloqueCaramelos", false);
     setTexto("saldoCaramelos", String(perfil.caramelos || 0));
     setTexto("textoBtnUsuario", perfil.nombre || "Mi perfil");
     const srcFoto = perfil.foto || avatarPorDefecto(perfil.nombre || perfil.email);
     if (avatar) { avatar.src = srcFoto; avatar.hidden = false; }
-    if ($("btnIrAdmin")) $("btnIrAdmin").hidden = !esAdminActual();
+    if ($("btnIrAdmin")) $("btnIrAdmin").hidden = !esAdmin;
     setTexto("perfilNombreMostrar", perfil.nombre || "");
     setTexto("perfilGustosMostrar", perfil.gustos?.length ? `Gustos: ${perfil.gustos.join(", ")}` : "Sin gustos seleccionados");
     if ($("perfilNombreInput")) $("perfilNombreInput").value = perfil.nombre || "";
@@ -1480,6 +1487,32 @@ on("btnAgregarCategoriaLibro", "click", () => {
   renderizarChipsGenerosLibro();
 });
 
+on("btnAdjuntarPortadaMobile", "click", () => {
+  if (!esAdminActual()) return;
+  $("devPortadaArchivo")?.click();
+});
+
+on("devPortadaArchivo", "change", async () => {
+  const file = $("devPortadaArchivo")?.files?.[0];
+  if (!file) return;
+  if (file.size > 2_500_000) {
+    mostrarToast("Elegí una imagen de menos de 2.5 MB");
+    return;
+  }
+  try {
+    const dataUrl = await archivoADataUrl(file);
+    if ($("devPortada")) $("devPortada").value = dataUrl;
+    const span = $("nombrePortadaAdjunta");
+    if (span) {
+      span.textContent = `Portada adjunta: ${file.name}`;
+      span.hidden = false;
+    }
+    mostrarToast("Portada adjuntada");
+  } catch {
+    mostrarToast("No se pudo leer la imagen");
+  }
+});
+
 function renderizarCombosAdmin() {
   const cont = $("listaCombosAdmin");
   if (!cont) return;
@@ -1667,11 +1700,18 @@ function renderizarResultadosDevLibros() {
     if ($("devPrecio")) $("devPrecio").value = l.precio ?? "";
     if ($("devCaramelos")) $("devCaramelos").value = obtenerPrecioCaramelos(l, "libro");
     if ($("devPortada")) $("devPortada").value = l.portada || "";
+    if ($("nombrePortadaAdjunta")) { $("nombrePortadaAdjunta").textContent = ""; $("nombrePortadaAdjunta").hidden = true; }
     if ($("devSinopsis")) $("devSinopsis").value = l.sinopsis || "";
   }));
 }
 on("devBuscarLibro", "input", renderizarResultadosDevLibros);
-on("btnLimpiarFormLibro", "click", () => { $("formDevLibro")?.reset(); categoriasLibroSeleccionadas = []; renderizarChipsGenerosLibro(); setTexto("tituloFormLibro", "Añadir libro nuevo"); });
+on("btnLimpiarFormLibro", "click", () => {
+  $("formDevLibro")?.reset();
+  categoriasLibroSeleccionadas = [];
+  renderizarChipsGenerosLibro();
+  if ($("nombrePortadaAdjunta")) { $("nombrePortadaAdjunta").textContent = ""; $("nombrePortadaAdjunta").hidden = true; }
+  setTexto("tituloFormLibro", "Añadir libro nuevo");
+});
 
 on("formDevLibro", "submit", async (e) => {
   e.preventDefault();
@@ -1688,6 +1728,7 @@ on("formDevLibro", "submit", async (e) => {
   aplicarFiltros();
   renderizarResultadosDevLibros();
   $("formDevLibro")?.reset();
+  if ($("nombrePortadaAdjunta")) { $("nombrePortadaAdjunta").textContent = ""; $("nombrePortadaAdjunta").hidden = true; }
   setTexto("tituloFormLibro", "Añadir libro nuevo");
 });
 
