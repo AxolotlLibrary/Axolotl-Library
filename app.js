@@ -57,7 +57,7 @@ let combosBase = [];
 let novedades = [];
 let librosFiltrados = [];
 let seccionCatalogoActual = "libros";
-let limiteVisible = POR_PAGINA;
+let paginaActual = 1;
 let usuarioSupabase = null;
 let onboardingBloqueado = false;
 let categoriasLibroSeleccionadas = [];
@@ -772,7 +772,7 @@ function cambiarSeccionCatalogo(seccion) {
   $("btnPestanaCombos")?.classList.toggle("activa", seccionCatalogoActual === "combos");
   setTexto("tituloSeccionCatalogo", seccionCatalogoActual === "combos" ? "Packs y Combos" : "Catálogo");
   setOculto("filtroCategoria", seccionCatalogoActual === "combos");
-  limiteVisible = POR_PAGINA;
+  paginaActual = 1;
   cambiarVista("catalogo");
   aplicarFiltros();
 }
@@ -866,7 +866,7 @@ function aplicarFiltros() {
       if (!q) return true;
       return [p.serial, p.titulo, p.descripcion, p.precio].join(" ").toLowerCase().includes(q);
     });
-    limiteVisible = POR_PAGINA;
+    paginaActual = 1;
     renderizarNovedades();
     renderizarGrilla();
     return;
@@ -886,7 +886,7 @@ function aplicarFiltros() {
     if (!q) return true;
     return [l.serial, l.titulo, l.autor, l.categoria, l.formato, l.precio].join(" ").toLowerCase().includes(q);
   });
-  limiteVisible = POR_PAGINA;
+  paginaActual = 1;
   renderizarNovedades();
   renderizarGrilla();
 }
@@ -895,73 +895,46 @@ on("filtroCategoria", "change", aplicarFiltros);
 
 function renderizarGrilla() {
   const esCombos = seccionCatalogoActual === "combos";
-  const total = librosFiltrados.length;
-  limiteVisible = Math.min(
-    Math.max(POR_PAGINA, limiteVisible),
-    Math.max(POR_PAGINA, total)
-  );
-  const visibles = librosFiltrados.slice(0, limiteVisible);
-
-  setTexto(
-    "contadorResultados",
-    `Mostrando ${visibles.length} de ${total} ${esCombos ? "combos" : "libros"}`
-  );
-
+  const totalPaginas = Math.max(1, Math.ceil(librosFiltrados.length / POR_PAGINA));
+  paginaActual = Math.min(paginaActual, totalPaginas);
+  const inicio = (paginaActual - 1) * POR_PAGINA;
+  const visibles = librosFiltrados.slice(inicio, inicio + POR_PAGINA);
+  setTexto("contadorResultados", `Mostrando ${visibles.length} de ${librosFiltrados.length} ${esCombos ? "combos" : "libros"}`);
   const grilla = $("grillaLibros");
   const pag = $("paginacion");
-
   if (!visibles.length) {
-    if (grilla) {
-      grilla.innerHTML = `<p class="texto-gris">${esCombos ? "No se encontraron combos." : "No se encontraron libros."}</p>`;
-    }
+    if (grilla) grilla.innerHTML = `<p class="texto-gris">${esCombos ? "No se encontraron combos." : "No se encontraron libros."}</p>`;
     if (pag) pag.innerHTML = "";
     return;
   }
-
   if (grilla) {
     if (esCombos) {
       grilla.innerHTML = visibles.map((p, idx) => {
         const costoCar = obtenerPrecioCaramelos(p, "combo");
         return `
           <article class="tarjeta-combo">
-            <div class="zona-clic" data-det-combo="${idx}">
+            <div class="zona-clic" data-det-combo="${inicio + idx}">
               <img src="${esc(p.portada || PORTADA_POR_DEFECTO)}" alt="${esc(p.titulo || "Pack")}" loading="lazy" />
               <div class="libro-titulo">${esc(p.titulo || "Pack")}</div>
               <p class="texto-gris">Tocá para ver los libros incluidos</p>
             </div>
             <div class="libro-precio">${formatearPrecio(p.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
-            <button class="btn-blanco btn-tarjeta-add" type="button" data-add-combo="${idx}">Agregar pack</button>
+            <button class="btn-blanco btn-tarjeta-add" type="button" data-add-combo="${inicio + idx}">Agregar pack</button>
           </article>
         `;
       }).join("");
-      grilla.querySelectorAll("[data-det-combo]").forEach((el) =>
-        on(el, "click", () => abrirDetalleCombo(visibles[Number(el.dataset.detCombo)]))
-      );
-      grilla.querySelectorAll("[data-add-combo]").forEach((btn) =>
-        on(btn, "click", () => {
-          const p = visibles[Number(btn.dataset.addCombo)];
-          if (p) {
-            agregarAlCarrito(
-              {
-                tipo: "combo",
-                serial: p.serial || "PACK",
-                titulo: p.titulo,
-                autor: "Pack digital",
-                precio: Number(p.precio) || 0,
-                costoCaramelos: obtenerPrecioCaramelos(p, "combo")
-              },
-              btn
-            );
-          }
-        })
-      );
+      grilla.querySelectorAll("[data-det-combo]").forEach((el) => on(el, "click", () => abrirDetalleCombo(librosFiltrados[Number(el.dataset.detCombo)])));
+      grilla.querySelectorAll("[data-add-combo]").forEach((btn) => on(btn, "click", () => {
+        const p = librosFiltrados[Number(btn.dataset.addCombo)];
+        if (p) agregarAlCarrito({ tipo: "combo", serial: p.serial || "PACK", titulo: p.titulo, autor: "Pack digital", precio: Number(p.precio) || 0, costoCaramelos: obtenerPrecioCaramelos(p, "combo") }, btn);
+      }));
     } else {
       grilla.innerHTML = visibles.map((l, idx) => {
         const costoCar = obtenerPrecioCaramelos(l, "libro");
         const marcado = esDeseado(l.serial || l.titulo);
         return `
           <article class="tarjeta">
-            <div class="zona-clic" data-det="${idx}">
+            <div class="zona-clic" data-det="${inicio + idx}">
               <img src="${esc(l.portada || PORTADA_POR_DEFECTO)}" alt="${esc(l.titulo || "libro")}" loading="lazy" />
               ${l.serial ? `<span class="serial">Serial: ${esc(l.serial)}</span>` : ""}
               <div class="libro-titulo">${esc(l.titulo || "Sin título")}</div>
@@ -969,59 +942,31 @@ function renderizarGrilla() {
             </div>
             <div class="libro-precio">${formatearPrecio(l.precio)} · ${iconoCarameloSvg()} ${costoCar}</div>
             <div class="fila-botones fila-tarjeta-acciones">
-              <button class="btn-blanco btn-tarjeta-add" type="button" data-add="${idx}">Agregar al carrito</button>
-              <button class="btn-gris btn-deseado ${marcado ? "activo" : ""}" type="button" data-fav="${idx}" aria-label="Lista de deseados" title="Lista de deseados">${marcado ? "♥" : "♡"}</button>
+              <button class="btn-blanco btn-tarjeta-add" type="button" data-add="${inicio + idx}">Agregar al carrito</button>
+              <button class="btn-gris btn-deseado ${marcado ? "activo" : ""}" type="button" data-fav="${inicio + idx}" aria-label="Lista de deseados" title="Lista de deseados">${marcado ? "♥" : "♡"}</button>
             </div>
           </article>
         `;
       }).join("");
-      grilla.querySelectorAll("[data-det]").forEach((el) =>
-        on(el, "click", () => abrirDetalleLibro(visibles[Number(el.dataset.det)]))
-      );
-      grilla.querySelectorAll("[data-add]").forEach((btn) =>
-        on(btn, "click", () => {
-          const l = visibles[Number(btn.dataset.add)];
-          if (l) agregarAlCarrito({ ...l, tipo: "libro", costoCaramelos: obtenerPrecioCaramelos(l, "libro") }, btn);
-        })
-      );
-      grilla.querySelectorAll("[data-fav]").forEach((btn) =>
-        on(btn, "click", (e) => {
-          e.stopPropagation();
-          const l = visibles[Number(btn.dataset.fav)];
-          if (l) alternarDeseado(l);
-        })
-      );
+      grilla.querySelectorAll("[data-det]").forEach((el) => on(el, "click", () => abrirDetalleLibro(librosFiltrados[Number(el.dataset.det)])));
+      grilla.querySelectorAll("[data-add]").forEach((btn) => on(btn, "click", () => {
+        const l = librosFiltrados[Number(btn.dataset.add)];
+        agregarAlCarrito({ ...l, tipo: "libro", costoCaramelos: obtenerPrecioCaramelos(l, "libro") }, btn);
+      }));
+      grilla.querySelectorAll("[data-fav]").forEach((btn) => on(btn, "click", (e) => {
+        e.stopPropagation();
+        const l = librosFiltrados[Number(btn.dataset.fav)];
+        if (l) alternarDeseado(l);
+      }));
     }
   }
-
   if (pag) {
     pag.innerHTML = "";
-    const restantes = total - visibles.length;
-
-    if (restantes > 0) {
-      const btnVerMas = document.createElement("button");
-      btnVerMas.type = "button";
-      btnVerMas.className = "btn-ver-mas";
-      const suma = Math.min(POR_PAGINA, restantes);
-      btnVerMas.textContent = `Ver más (+${suma} · ${restantes} restantes)`;
-      on(btnVerMas, "click", () => {
-        limiteVisible += POR_PAGINA;
-        renderizarGrilla();
-      });
-      pag.appendChild(btnVerMas);
-    }
-
-    if (visibles.length > POR_PAGINA) {
-      const btnMenos = document.createElement("button");
-      btnMenos.type = "button";
-      btnMenos.className = "btn-ver-menos";
-      btnMenos.textContent = "Mostrar menos";
-      on(btnMenos, "click", () => {
-        limiteVisible = POR_PAGINA;
-        renderizarGrilla();
-        $("tituloSeccionCatalogo")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-      pag.appendChild(btnMenos);
+    for (let p = 1; p <= totalPaginas; p++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = String(p); b.className = p === paginaActual ? "activa" : "";
+      on(b, "click", () => { paginaActual = p; renderizarGrilla(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      pag.appendChild(b);
     }
   }
 }
