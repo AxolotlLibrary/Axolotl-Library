@@ -589,3 +589,13 @@ body.carrito-abierto .ia-panel {
   gap: 6px;
   font-size: 13px;
 }
+
+/* Todo tu styles_3.css intacto, con solo este agregado al final: */
+.paginacion .btn-ver-mas {
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
